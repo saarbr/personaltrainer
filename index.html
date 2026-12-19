@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0a1019">
+<meta name="theme-color" content="#eef2f6">
+<script>try{if(localStorage.getItem("mw_theme")!=="dark"){document.documentElement.classList.add("mw-bright");}else{document.querySelector('meta[name="theme-color"]').content="#272b30";}}catch(e){document.documentElement.classList.add("mw-bright");}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>MyWay</title>
@@ -141,6 +142,7 @@ body{background:var(--bg);color:var(--text);font-family:'Rubik',sans-serif;direc
 <link rel="stylesheet" href="/myway-neumorphic.css">
 <link rel="stylesheet" href="/garmin-runs.css">
 <link rel="stylesheet" href="/dayline.css">
+<link rel="stylesheet" href="/myway-bright.css">
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
@@ -181,7 +183,7 @@ body{background:var(--bg);color:var(--text);font-family:'Rubik',sans-serif;direc
 <div class="header">
   <a href="#" class="mw-brand" onclick="goTo('dash');return false" aria-label="My Way — מסך הבית"><span class="mw-brand-mark" aria-hidden="true">w</span>myway<span style="color:var(--teal)">.</span></a>
   <div class="mw-header-context"><span id="page-title">המקום שלך להתקדם</span></div>
-  <div id="user-avatar" style="position:absolute;left:16px;top:50%;transform:translateY(-50%)"></div>
+  <div style="display:flex;align-items:center;gap:12px"><button id="mw-theme-btn" class="mw-theme-btn" type="button" onclick="mwToggleTheme()" aria-label="מעבר לעיצוב כהה" title="מעבר לעיצוב כהה">🌙</button><div id="user-avatar" style="position:absolute;left:16px;top:50%;transform:translateY(-50%)"></div></div>
 </div>
 
 <div id="mw-sections" hidden></div>

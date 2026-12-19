@@ -8,7 +8,7 @@ const assets = [
   'index.html', 'logo.mp4', 'myway-neumorphic.css', 'myway-glass.css',
   'garmin-dashboard.js', 'garmin-visual.js', 'garmin-runs.js', 'garmin-runs.css', 'garmin-route.js', 'google-timeline.js',
   'google-timeline.css', 'google-week.js', 'google-week.css',
-  'google-week-glass.css', 'google-connection.js', 'jarvis-memory.js', 'dayline.js', 'dayline-motion.js', 'dayline.css'
+  'google-week-glass.css', 'google-connection.js', 'jarvis-memory.js', 'dayline.js', 'dayline-motion.js', 'dayline.css', 'myway-bright.css'
 ];
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output);

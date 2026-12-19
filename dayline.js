@@ -21,7 +21,10 @@ const dlParseHM=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||"");return m?(+m[1])*6
 const dlDaysBetween=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5);
 const dlFmtDate=(d,o)=>{try{return new Date(d+"T12:00:00").toLocaleDateString("he-IL",o||{day:"numeric",month:"short"});}catch(e){return d;}};
 /* Categorical palette, validated on the #292e34 surface (adjacent CVD ΔE ≥ 10). */
-const DL_COLORS=["#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23","#9887ef"];
+const DL_COLORS_DARK=["#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23","#9887ef"];
+/* Same hues stepped for the light surface (#f8fafc); the low-contrast ones always sit beside a label or table. */
+const DL_COLORS_LIGHT=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2"];
+const DL_COLORS=DL_COLORS_DARK.slice();
 
 // ═══════════════════ NAVIGATION ═══════════════════
 const DL_GROUPS={
@@ -101,7 +104,7 @@ function dlDial(date){
   return s;
 }
 function dlStatCard(key,label,value,sub,pct,color,action,extra){
-  return '<div class="dl-stat" '+(action?'role="button" tabindex="0" onclick="'+action+'" onkeydown="if(event.key===\'Enter\')this.click()"':'')+'><div class="dl-stat-top"><span>'+label+'</span>'+(extra||'')+'</div><b class="num">'+value+'</b><small>'+sub+'</small><div class="dl-bar" role="progressbar" aria-label="'+esc(label)+'" aria-valuenow="'+Math.round(pct)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.min(100,pct)+'%;background:'+color+'"></i></div></div>';
+  return '<div class="dl-stat" '+(action?'role="button" tabindex="0" onclick="'+action+'" onkeydown="if(event.key===\'Enter\')this.click()"':'')+'><div class="dl-stat-top"><span>'+label+'</span>'+(extra||'')+'</div><b class="num">'+value+'</b><small>'+sub+'</small><div class="dl-bar" role="progressbar" aria-label="'+esc(label)+'" aria-valuenow="'+Math.round(pct)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+Math.min(100,pct)+'%;background-color:'+color+'"></i></div></div>';
 }
 function dlStepsFor(date){
   const manual=DL.dl_walks.filter(w=>w.date===date).reduce((a,w)=>a+dlNum(w.steps),0);
@@ -119,14 +122,14 @@ function dlTodayHTML(){
   h+='<h1>'+esc(greet)+(name?', '+name:'')+'.</h1>';
   h+='<p>'+(blocks.length?blocks.length+' בלוקים בלוח הזמנים':'עדיין אין בלוקים ליום')+' · '+(tasks.length?done+' מתוך '+tasks.length+' משימות':'הרשימה ריקה')+'</p>';
   const next=blocks.find(b=>b.s+b.d>hour*60+now.getMinutes());
-  if(next)h+='<div class="dl-next"><i style="background:'+DL_COLORS[next.c%DL_COLORS.length]+'"></i>'+(next.s<=hour*60+now.getMinutes()?'עכשיו':'הבא')+': <b>'+esc(next.t)+'</b> <span class="num">'+dlHM(next.s)+'</span></div>';
+  if(next)h+='<div class="dl-next"><i style="background-color:'+DL_COLORS[next.c%DL_COLORS.length]+'"></i>'+(next.s<=hour*60+now.getMinutes()?'עכשיו':'הבא')+': <b>'+esc(next.t)+'</b> <span class="num">'+dlHM(next.s)+'</span></div>';
   h+='</div><div class="dl-dial">'+dlDial(t)+'</div></section>';
 
   // stat cards
   const P=DL.dl_prefs,water=DL.dl_water[t]||0,st=dlStepsFor(t),pages=dlPagesOn(t);
   const habDone=HABITS_DEF.filter(x=>(HABIT_LOG[t]||{})[x.id]).length;
   h+='<div class="dl-stats">';
-  h+=dlStatCard("water","💧 מים",water+'<small>/'+P.water+'</small>',"כוסות היום",water/P.water*100,"#338ced","",'<span class="dl-mini"><button onclick="dlWater(-1)" aria-label="הורד כוס">−</button><button onclick="dlWater(1)" aria-label="הוסף כוס">+</button></span>');
+  h+=dlStatCard("water","💧 מים",water+'<small>/'+P.water+'</small>',"כוסות היום",water/P.water*100,dlTone("line"),"",'<span class="dl-mini"><button onclick="dlWater(-1)" aria-label="הורד כוס">−</button><button onclick="dlWater(1)" aria-label="הוסף כוס">+</button></span>');
   h+=dlStatCard("steps","👟 צעדים",st.steps?dlFmt(st.steps):"0",st.garmin?"מ־Garmin · יעד "+dlFmt(P.steps):"יעד "+dlFmt(P.steps),st.steps/P.steps*100,"#00a888","goTo('health')");
   h+=dlStatCard("read","📖 קריאה",pages+'<small> עמ׳</small>',"יעד "+P.read+" ליום",pages/P.read*100,"#9887ef","goTo('library')");
   h+=dlStatCard("habits","✅ הרגלים",habDone+'<small>/'+HABITS_DEF.length+'</small>',HABITS_DEF.length?"הושלמו היום":"הוסף הרגלים",HABITS_DEF.length?habDone/HABITS_DEF.length*100:0,"#d28e05",HABITS_DEF.length?"document.querySelector('.mw-checklist')?.scrollIntoView({behavior:'smooth',block:'center'})":"openHabitsEdit()");
@@ -214,7 +217,7 @@ function dlEditBlock(id){
   const v=b||{t:"",s:Math.min(Math.max(nowM,DL_TL_START),1380),d:60,c:0};
   let h='<label class="dl-lbl">כותרת<input id="dlb-t" class="inp" value="'+esc(v.t)+'" placeholder="למשל: עבודה עמוקה"/></label>';
   h+='<div class="dl-row2"><label class="dl-lbl">התחלה<input id="dlb-s" type="time" class="inp" step="900" value="'+dlHM(v.s)+'"/></label><label class="dl-lbl">משך (דקות)<input id="dlb-d" type="number" min="15" step="15" class="inp" value="'+v.d+'"/></label></div>';
-  h+='<div class="dl-lbl">צבע<div class="dl-swatches" role="radiogroup">'+DL_COLORS.map((c,i)=>'<button role="radio" aria-checked="'+(i===v.c)+'" aria-label="צבע '+(i+1)+'" class="'+(i===v.c?'on':'')+'" style="background:'+c+'" onclick="this.parentNode.querySelectorAll(\'button\').forEach(x=>{x.classList.remove(\'on\');x.setAttribute(\'aria-checked\',\'false\')});this.classList.add(\'on\');this.setAttribute(\'aria-checked\',\'true\');this.parentNode.dataset.c='+i+'"></button>').join("")+'</div></div>';
+  h+='<div class="dl-lbl">צבע<div class="dl-swatches" role="radiogroup">'+DL_COLORS.map((c,i)=>'<button role="radio" aria-checked="'+(i===v.c)+'" aria-label="צבע '+(i+1)+'" class="'+(i===v.c?'on':'')+'" style="background-color:'+c+'" onclick="this.parentNode.querySelectorAll(\'button\').forEach(x=>{x.classList.remove(\'on\');x.setAttribute(\'aria-checked\',\'false\')});this.classList.add(\'on\');this.setAttribute(\'aria-checked\',\'true\');this.parentNode.dataset.c='+i+'"></button>').join("")+'</div></div>';
   h+='<div class="dl-actions">'+(b?'<button class="btn dl-danger dl-hold" data-hold="dlDelBlock" data-arg="'+id+'" data-tip="החזק כדי לאשר"><span>החזק · מחק</span></button>':'')+'<button class="btn btn-p" onclick="dlWithProgress(this,()=>dlSaveBlock('+(b?'\''+id+'\'':'')+'))">שמור</button></div>';
   dlSheet(b?"עריכת בלוק":"בלוק חדש",h);
   document.querySelector("#dl-sheet .dl-swatches").dataset.c=v.c;
@@ -297,7 +300,7 @@ function dlRenderPlans(){
   let h=dlIntro("GOALS · TRIPS · REVIEW","התכניות שלי","יעדים גדולים מטפסים במעלה ההר — כל אבן דרך מקרבת את הדגל לפסגה.");
   h+='<section class="card dl-mtn-card"><div class="dl-card-head"><h2>הר היעדים</h2><button class="dl-add dl-magnet" onclick="dlEditGoal()">+ יעד</button></div>'+dlMountain(G);
   if(!G.length)h+='<p class="dl-empty">עוד אין יעדים. הוסף יעד ופרק אותו לאבני דרך.</p>';
-  else h+='<ol class="dl-legend">'+G.map((g,i)=>'<li><i style="background:'+DL_COLORS[i%DL_COLORS.length]+'"></i><span class="num">'+(i+1)+'</span>'+esc(g.title)+'<b class="num">'+Math.round(dlGoalPct(g)*100)+'%</b></li>').join("")+'</ol>';
+  else h+='<ol class="dl-legend">'+G.map((g,i)=>'<li><i style="background-color:'+DL_COLORS[i%DL_COLORS.length]+'"></i><span class="num">'+(i+1)+'</span>'+esc(g.title)+'<b class="num">'+Math.round(dlGoalPct(g)*100)+'%</b></li>').join("")+'</ol>';
   h+='</section>';
   if(G.length){h+='<div class="dl-grid2">';G.forEach((g,i)=>h+=dlGoalCard(g,i));h+='</div>';}
 
@@ -312,7 +315,7 @@ function dlRenderPlans(){
 function dlGoalCard(g,i){
   const p=dlGoalPct(g),c=DL_COLORS[i%DL_COLORS.length];
   let h='<section class="card dl-goal" id="goal-'+g.id+'" style="--c:'+c+'"><div class="dl-card-head"><h3><span class="dl-flag-dot"></span>'+esc(g.title)+'</h3><button class="dl-icon" aria-label="ערוך יעד" onclick="dlEditGoal(\''+g.id+'\')">✎</button></div>';
-  h+='<div class="dl-goal-meta"><span class="num">'+Math.round(p*100)+'%</span>'+(g.due?'<span>יעד: '+esc(dlFmtDate(g.due,{day:"numeric",month:"short",year:"numeric"}))+'</span>':'')+'</div><div class="dl-bar"><i style="width:'+p*100+'%;background:'+c+'"></i></div>';
+  h+='<div class="dl-goal-meta"><span class="num">'+Math.round(p*100)+'%</span>'+(g.due?'<span>יעד: '+esc(dlFmtDate(g.due,{day:"numeric",month:"short",year:"numeric"}))+'</span>':'')+'</div><div class="dl-bar"><i style="width:'+p*100+'%;background-color:'+c+'"></i></div>';
   h+='<ul class="dl-ms">'+(g.ms||[]).map((m,k)=>'<li class="'+(m.done?'done':'')+'"><button class="dl-check" role="checkbox" aria-checked="'+!!m.done+'" aria-label="'+esc(m.t)+'" onclick="dlToggleMs(\''+g.id+'\','+k+')">'+(m.done?'✓':'')+'</button><span>'+esc(m.t)+'</span><button class="dl-del" aria-label="מחק אבן דרך" onclick="dlDelMs(\''+g.id+'\','+k+')">✕</button></li>').join("")+'</ul>';
   h+='<div class="dl-inline"><input class="inp" id="ms-'+g.id+'" placeholder="אבן דרך חדשה…" aria-label="אבן דרך חדשה" onkeydown="if(event.key===\'Enter\')dlAddMs(\''+g.id+'\')"/><button class="btn" onclick="dlAddMs(\''+g.id+'\')" aria-label="הוסף">+</button></div>';
   return h+'</section>';
@@ -410,13 +413,13 @@ function dlRenderHealth(){
     // chart reads oldest → newest right-to-left to match RTL reading
     const x=W-pr-(i+1)*bw+3,bh=(H-pt-pb)*(v/max),y=H-pb-bh,w=bw-6;
     s+='<g class="dl-hit" tabindex="0" data-tip="'+esc(dlFmtDate(days[i],{weekday:"short",day:"numeric",month:"numeric"}))+': '+dlFmt(v)+' צעדים"><rect x="'+(x-2)+'" y="'+pt+'" width="'+(w+4)+'" height="'+(H-pt-pb)+'" fill="transparent"/>';
-    if(v>0)s+='<path d="M'+x+' '+(H-pb)+' V'+(y+Math.min(4,bh))+' q0 -'+Math.min(4,bh)+' '+Math.min(4,bh)+' -'+Math.min(4,bh)+' H'+(x+w-Math.min(4,bh))+' q'+Math.min(4,bh)+' 0 '+Math.min(4,bh)+' '+Math.min(4,bh)+' V'+(H-pb)+'Z" fill="'+(v>=P.steps?"#00a888":"#2f7f73")+'"/>';
+    if(v>0)s+='<path d="M'+x+' '+(H-pb)+' V'+(y+Math.min(4,bh))+' q0 -'+Math.min(4,bh)+' '+Math.min(4,bh)+' -'+Math.min(4,bh)+' H'+(x+w-Math.min(4,bh))+' q'+Math.min(4,bh)+' 0 '+Math.min(4,bh)+' '+Math.min(4,bh)+' V'+(H-pb)+'Z" fill="'+(v>=P.steps?dlTone("hit"):dlTone("miss"))+'"/>';
     s+='</g>';
     if(i%2===1||i===13)s+='<text x="'+(x+w/2)+'" y="'+(H-8)+'" class="dl-axis" text-anchor="middle">'+(i===13?'היום':Number(days[i].slice(8)))+'</text>';
   });
   s+='</svg>';
   const avg=vals.reduce((a,b)=>a+b,0)/14,hit=vals.filter(v=>v>=P.steps).length;
-  h+='<section class="card"><div class="dl-card-head"><h2>14 ימים אחרונים</h2><span class="dl-count">ממוצע <b class="num">'+dlFmt(avg)+'</b> · '+hit+' ימים ביעד</span></div>'+s+'<p class="dl-legend-inline"><span><i style="background:#00a888"></i>הגיע ליעד</span><span><i style="background:#2f7f73"></i>מתחת ליעד</span><span><i class="dl-dash"></i>יעד יומי</span></p></section>';
+  h+='<section class="card"><div class="dl-card-head"><h2>14 ימים אחרונים</h2><span class="dl-count">ממוצע <b class="num">'+dlFmt(avg)+'</b> · '+hit+' ימים ביעד</span></div>'+s+'<p class="dl-legend-inline"><span><i style="background-color:'+dlTone("hit")+'"></i>הגיע ליעד</span><span><i style="background-color:'+dlTone("miss")+'"></i>מתחת ליעד</span><span><i class="dl-dash"></i>יעד יומי</span></p></section>';
 
   // weekly km
   const wk0=weekKeyOf(t),weeks=[...Array(8)].map((_,i)=>addDaysStr(wk0,(i-7)*7));
@@ -425,9 +428,9 @@ function dlRenderHealth(){
   let s2='<svg class="dl-chart" viewBox="0 0 '+W+' '+H2+'" role="img" aria-label="קילומטרים הליכה בשבוע, 8 שבועות">';
   [0,.5,1].forEach(f=>{const y=pt+(H2-pt-pb)*(1-f);s2+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" class="dl-grid"/><text x="'+(W-pr+6)+'" y="'+(y+4)+'" class="dl-axis" text-anchor="start">'+(kmMax*f).toFixed(kmMax*f<10?1:0)+'</text>';});
   const px=i=>W-pr-(i+.5)*((W-pl-pr)/8),py=v=>pt+(H2-pt-pb)*(1-v/kmMax);
-  s2+='<path d="'+km.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')+' L'+px(7).toFixed(1)+' '+(H2-pb)+' L'+px(0).toFixed(1)+' '+(H2-pb)+'Z" fill="#338ced" opacity=".12"/>';
-  s2+='<path d="'+km.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')+'" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round"/>';
-  km.forEach((v,i)=>{s2+='<g class="dl-hit" tabindex="0" data-tip="שבוע '+esc(dlFmtDate(weeks[i]))+': '+v.toFixed(1)+' ק״מ"><circle cx="'+px(i)+'" cy="'+py(v)+'" r="14" fill="transparent"/><circle cx="'+px(i)+'" cy="'+py(v)+'" r="4.5" fill="#338ced" stroke="#292e34" stroke-width="2"/></g>';if(i%2===1)s2+='<text x="'+px(i)+'" y="'+(H2-8)+'" class="dl-axis" text-anchor="middle">'+esc(dlFmtDate(weeks[i],{day:"numeric",month:"numeric"}))+'</text>';});
+  s2+='<path d="'+km.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')+' L'+px(7).toFixed(1)+' '+(H2-pb)+' L'+px(0).toFixed(1)+' '+(H2-pb)+'Z" fill="'+dlTone("line")+'" opacity=".12"/>';
+  s2+='<path d="'+km.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(' ')+'" fill="none" stroke="'+dlTone("line")+'" stroke-width="2" stroke-linejoin="round"/>';
+  km.forEach((v,i)=>{s2+='<g class="dl-hit" tabindex="0" data-tip="שבוע '+esc(dlFmtDate(weeks[i]))+': '+v.toFixed(1)+' ק״מ"><circle cx="'+px(i)+'" cy="'+py(v)+'" r="14" fill="transparent"/><circle cx="'+px(i)+'" cy="'+py(v)+'" r="4.5" fill="'+dlTone("line")+'" stroke="#292e34" stroke-width="2"/></g>';if(i%2===1)s2+='<text x="'+px(i)+'" y="'+(H2-8)+'" class="dl-axis" text-anchor="middle">'+esc(dlFmtDate(weeks[i],{day:"numeric",month:"numeric"}))+'</text>';});
   s2+='</svg>';
   h+='<section class="card"><div class="dl-card-head"><h2>ק״מ הליכה בשבוע</h2><span class="dl-count">השבוע <b class="num">'+km[7].toFixed(1)+'</b> ק״מ</span></div>'+s2+'</section>';
 
@@ -469,8 +472,8 @@ function dlRenderMoney(){
     s+='<path class="dl-hit" tabindex="0" d="'+d+'" fill="'+DL_COLORS[i]+'" fill-rule="evenodd" data-tip="'+esc(DL_CATS[i][1])+': ₪'+dlFmt(v)+' ('+Math.round(v/total*100)+'%)"/>';});
   s+='</svg>';
   h+='<div class="dl-donut-wrap"><div class="dl-donut-box">'+s+'<div class="dl-donut-c"><span>סה״כ</span><b class="num">₪'+dlFmt(total)+'</b>'+(M.budget?'<small>מתוך ₪'+dlFmt(M.budget)+'</small>':'')+'</div></div>';
-  h+='<table class="dl-cat-table"><caption class="mw-sr">הוצאות לפי קטגוריה</caption><tbody>'+DL_CATS.map(([id,l,e],i)=>'<tr class="'+(byCat[i]?'':'zero')+'"><td><i style="background:'+DL_COLORS[i]+'"></i>'+e+' '+esc(l)+'</td><td class="num">₪'+dlFmt(byCat[i])+'</td><td class="num">'+(total?Math.round(byCat[i]/total*100):0)+'%</td></tr>').join("")+'</tbody></table></div>';
-  if(M.budget){const bp=total/M.budget;h+='<div class="dl-budget"><div><span>תקציב חודשי</span><span class="num">'+Math.round(bp*100)+'%'+(bp>1?' · חריגה של ₪'+dlFmt(total-M.budget):' · נותרו ₪'+dlFmt(M.budget-total))+'</span></div><div class="dl-bar"><i style="width:'+Math.min(100,bp*100)+'%;background:'+(bp>1?"#e76624":"#338ced")+'"></i></div></div>';}
+  h+='<table class="dl-cat-table"><caption class="mw-sr">הוצאות לפי קטגוריה</caption><tbody>'+DL_CATS.map(([id,l,e],i)=>'<tr class="'+(byCat[i]?'':'zero')+'"><td><i style="background-color:'+DL_COLORS[i]+'"></i>'+e+' '+esc(l)+'</td><td class="num">₪'+dlFmt(byCat[i])+'</td><td class="num">'+(total?Math.round(byCat[i]/total*100):0)+'%</td></tr>').join("")+'</tbody></table></div>';
+  if(M.budget){const bp=total/M.budget;h+='<div class="dl-budget"><div><span>תקציב חודשי</span><span class="num">'+Math.round(bp*100)+'%'+(bp>1?' · חריגה של ₪'+dlFmt(total-M.budget):' · נותרו ₪'+dlFmt(M.budget-total))+'</span></div><div class="dl-bar"><i style="width:'+Math.min(100,bp*100)+'%;background-color:'+(bp>1?"#e76624":dlTone("line"))+'"></i></div></div>';}
   h+='<label class="dl-lbl dl-budget-in">תקציב חודשי (₪)<input type="number" min="0" step="100" class="inp" value="'+(M.budget||"")+'" onchange="DL.dl_money.budget=Math.max(0,dlNum(this.value));dlSave(\'dl_money\');dlRenderMoney()"/></label>';
   h+='</section>';
 
@@ -549,7 +552,7 @@ function dlRenderLibrary(){
     const eta=avg>0&&left>0?addDaysStr(t,Math.ceil(left/avg)):null;
     h+='<section class="card dl-reading"><div class="dl-reading-cover">'+dlCover(b,"lg")+'</div><div class="dl-reading-body"><div class="mw-eyebrow">קורא עכשיו</div><h2>'+esc(b.title)+'</h2><p>'+esc(b.author||"")+'</p>';
     h+='<div class="dl-pages"><b class="num">'+b.cur+'</b><span>/ '+(b.pages||"?")+' עמודים</span><em class="num">'+Math.round(p*100)+'%</em></div>';
-    h+='<div class="dl-bar dl-bar-lg" role="progressbar" aria-label="התקדמות בספר" aria-valuenow="'+Math.round(p*100)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+p*100+'%;background:'+dlBookColor(b)+'"></i></div>';
+    h+='<div class="dl-bar dl-bar-lg" role="progressbar" aria-label="התקדמות בספר" aria-valuenow="'+Math.round(p*100)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+p*100+'%;background-color:'+dlBookColor(b)+'"></i></div>';
     h+='<div class="dl-reading-meta"><span>היום: <b class="num">'+today+'</b> עמ׳</span><span>נותרו <b class="num">'+left+'</b></span>'+(eta?'<span>סיום משוער: '+esc(dlFmtDate(eta))+'</span>':'')+'</div>';
     h+='<div class="dl-inline dl-page-ctl">'+[5,10,25].map(n=>'<button class="btn" onclick="dlRead(\''+b.id+'\','+n+')">+'+n+'</button>').join("")+'<input id="pg-in-'+b.id+'" type="number" min="0" class="inp" placeholder="עמוד…" aria-label="הגעתי לעמוד" onkeydown="if(event.key===\'Enter\')dlSetPage(\''+b.id+'\')"/><button class="btn btn-p" onclick="dlSetPage(\''+b.id+'\')">עדכן</button></div>';
     h+='<div class="dl-book-actions"><button onclick="dlBookStatus(\''+b.id+'\',\'done\')">✓ סיימתי</button><button onclick="dlEditBook(\''+b.id+'\')">✎ עריכה</button></div></div></section>';
@@ -576,7 +579,9 @@ function dlDelBook(id){DL.dl_books=DL.dl_books.filter(b=>b.id!==id);dlSave("dl_b
 // ═══════════════════ JOURNAL ═══════════════════
 const DL_MOODS=[["😞","קשה"],["😕","לא משהו"],["😐","בסדר"],["🙂","טוב"],["😄","מצוין"]];
 /* Diverging scale: warm (hard) → neutral → cool (great). */
-const DL_MOOD_COLORS=["#e76624","#b4714e","#6b7178","#3a97a3","#10bed4"];
+const DL_MOOD_DARK=["#e76624","#b4714e","#6b7178","#3a97a3","#10bed4"];
+const DL_MOOD_LIGHT=["#d9581c","#eba57f","#b9c0c8","#6cc3ce","#0a97ab"];
+const DL_MOOD_COLORS=DL_MOOD_DARK.slice();
 const DL_TAGS=["אסיר תודה","רגוע","אנרגטי","עייף","לחוץ","שמח","משפחה","עבודה","ספורט","טבע"];
 let dlJ={mood:0,tags:[],filter:"",year:null};
 function dlMoodFor(date){
@@ -604,14 +609,14 @@ function dlRenderJournal(){
     for(let d=1;d<=31;d++){
       if(d>dim){px+='<i class="dl-px none"></i>';continue;}
       const ds=year+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),mood=dlMoodFor(ds),lvl=mood?Math.round(mood):0;
-      px+='<i role="gridcell" class="dl-px'+(ds===t?' today':'')+(ds>t?' future':'')+'" '+(lvl?'style="background:'+DL_MOOD_COLORS[lvl-1]+'" ':'')+'data-tip="'+esc(dlFmtDate(ds,{day:"numeric",month:"long"}))+(lvl?' · '+DL_MOODS[lvl-1][1]:' · אין רשומה')+'" aria-label="'+ds+(lvl?' '+DL_MOODS[lvl-1][1]:'')+'"></i>';
+      px+='<i role="gridcell" class="dl-px'+(ds===t?' today':'')+(ds>t?' future':'')+'" '+(lvl?'style="background-color:'+DL_MOOD_COLORS[lvl-1]+'" ':'')+'data-tip="'+esc(dlFmtDate(ds,{day:"numeric",month:"long"}))+(lvl?' · '+DL_MOODS[lvl-1][1]:' · אין רשומה')+'" aria-label="'+ds+(lvl?' '+DL_MOODS[lvl-1][1]:'')+'"></i>';
     }
     px+='</div>';
   }
   px+='</div>';
   const counts=[0,0,0,0,0];for(let m=0;m<12;m++)for(let d=1;d<=new Date(year,m+1,0).getDate();d++){const v=dlMoodFor(year+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"));if(v)counts[Math.round(v)-1]++;}
   h+='<section class="card"><div class="dl-card-head"><h2>שנה בפיקסלים</h2><div class="dl-weeknav"><button onclick="dlJ.year='+(year-1)+';dlRenderJournal()" aria-label="שנה קודמת">›</button><span class="num">'+year+'</span><button onclick="dlJ.year='+(year+1)+';dlRenderJournal()" aria-label="שנה הבאה" '+(year>=+t.slice(0,4)?'disabled':'')+'>‹</button></div></div>'+px;
-  h+='<div class="dl-px-legend">'+DL_MOODS.map(([e,l],i)=>'<span><i style="background:'+DL_MOOD_COLORS[i]+'"></i>'+e+' '+l+' <b class="num">'+counts[i]+'</b></span>').join("")+'</div></section>';
+  h+='<div class="dl-px-legend">'+DL_MOODS.map(([e,l],i)=>'<span><i style="background-color:'+DL_MOOD_COLORS[i]+'"></i>'+e+' '+l+' <b class="num">'+counts[i]+'</b></span>').join("")+'</div></section>';
 
   // entries
   h+='<section class="card"><div class="dl-card-head"><h2>רשומות</h2><div class="dl-search'+(dlJ.q?' open':'')+'"><input id="dl-jq" class="dl-search-in" placeholder="חיפוש ברשומות…" aria-label="חיפוש ברשומות" value="'+esc(dlJ.q||"")+'" tabindex="'+(dlJ.q?0:-1)+'" oninput="dlJ.q=this.value;dlRenderEntries()" onkeydown="if(event.key===\'Escape\'){event.stopPropagation();this.value=\'\';dlJ.q=\'\';dlRenderEntries();dlSearchToggle(false)}" onblur="if(!this.value)dlSearchToggle(false)"/><button class="dl-search-btn" aria-label="חיפוש" aria-expanded="'+!!dlJ.q+'" onclick="dlSearchToggle(true)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div><div id="dl-entries-box">'+dlEntriesHTML()+'</div></section>';
@@ -643,3 +648,21 @@ function dlSaveEntry(){
   dlJ={mood:0,tags:[],filter:dlJ.filter,year:dlJ.year,draft:"",q:dlJ.q,fav:dlJ.fav,limit:dlJ.limit};return dlCommit("dl_journal",()=>{toast("✓ נשמר ביומן");dlRenderJournal();});
 }
 function dlDelEntry(id){DL.dl_journal=DL.dl_journal.filter(e=>e.id!==id);dlSave("dl_journal");dlRenderJournal();}
+
+// ═══════════════════ THEME ═══════════════════
+const dlIsBright=()=>document.documentElement.classList.contains("mw-bright");
+function dlTone(k){const b=dlIsBright();return {hit:b?"#0a97ab":"#00a888",miss:b?"#9ed6de":"#2f7f73",line:b?"#257de0":"#338ced"}[k];}
+function dlApplyTheme(){
+  const b=dlIsBright();
+  DL_COLORS.splice(0,DL_COLORS.length,...(b?DL_COLORS_LIGHT:DL_COLORS_DARK));
+  DL_MOOD_COLORS.splice(0,DL_MOOD_COLORS.length,...(b?DL_MOOD_LIGHT:DL_MOOD_DARK));
+  const btn=document.getElementById("mw-theme-btn");
+  if(btn){btn.textContent=b?"🌙":"☀️";const l=b?"מעבר לעיצוב כהה":"מעבר לעיצוב בהיר";btn.setAttribute("aria-label",l);btn.title=l;}
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=b?"#eef2f6":"#272b30";
+}
+function mwToggleTheme(){
+  const b=!dlIsBright();document.documentElement.classList.toggle("mw-bright",b);
+  try{localStorage.setItem("mw_theme",b?"bright":"dark");}catch(e){}
+  dlApplyTheme();if(typeof renderPage==="function")renderPage(currentPg);
+}
+dlApplyTheme();
