@@ -513,7 +513,7 @@ function dlRenderFamily(){
   const F=DL.dl_family;
   let h=dlIntro("PEOPLE · TOGETHER","המשפחה שלי","האנשים הקרובים, ימי הולדת שמתקרבים ורשימה משותפת.");
   const up=F.members.map(m=>({m,n:dlNextBirthday(m.bday)})).filter(x=>x.n).sort((a,b)=>a.n.days-b.n.days);
-  if(up.length&&up[0].n.days<=30){const x=up[0];h+='<section class="card dl-bday-banner"><span>🎂</span><div><b>'+(x.n.days===0?'היום יום ההולדת של '+esc(x.m.name)+'!':'עוד '+x.n.days+' ימים — יום ההולדת של '+esc(x.m.name))+'</b><small>'+esc(x.m.name)+' '+(x.n.days===0?'חוגג/ת':'יחגוג/תחגוג')+' '+x.n.age+' · '+esc(dlFmtDate(x.n.date,{weekday:"long",day:"numeric",month:"long"}))+'</small></div></section>';}
+  if(up.length&&up[0].n.days<=30){const x=up[0];h+='<section class="card dl-bday-banner"><span>🎂</span><div><b>'+(x.n.days===0?'היום יום ההולדת של '+esc(x.m.name)+'!':'עוד '+x.n.days+' ימים — יום ההולדת של '+esc(x.m.name))+'</b><small>גיל '+x.n.age+' · '+esc(dlFmtDate(x.n.date,{weekday:"long",day:"numeric",month:"long"}))+'</small></div></section>';}
   h+='<div class="dl-section-head"><h2>בני המשפחה</h2><button class="dl-add dl-magnet" onclick="dlEditMember()">+ הוסף</button></div>';
   if(!F.members.length)h+='<p class="dl-empty card">הוסף את בני המשפחה כדי לעקוב אחרי ימי הולדת ומשימות משותפות.</p>';
   else h+='<div class="dl-members">'+F.members.map((m,i)=>{const n=dlNextBirthday(m.bday);return '<button class="dl-member" style="--c:'+DL_COLORS[i%DL_COLORS.length]+'" onclick="dlEditMember(\''+m.id+'\')"><span class="dl-avatar">'+esc(m.emoji||"🙂")+'</span><b>'+esc(m.name)+'</b><small>'+esc(m.role||"")+'</small>'+(n?'<small class="num">🎂 '+(n.days===0?'היום':'בעוד '+n.days+' ימים')+'</small>':'')+'</button>';}).join("")+'</div>';
