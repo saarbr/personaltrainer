@@ -427,3 +427,12 @@
 .dl-handoff>*:nth-child(2){animation-delay:.06s}.dl-handoff>*:nth-child(3){animation-delay:.12s}.dl-handoff>*:nth-child(4){animation-delay:.18s}.dl-handoff>*:nth-child(n+5){animation-delay:.24s}
 @keyframes dl-rise{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){.dl-pill,.dl-search,.dl-search-in,.dl-heart .dl-liquid,.dl-prog,.dl-magnet,#qcbtn,.dl-postcard{transition:none!important}.dl-heart .dl-liquid path,.dl-skel i,.dl-skel b{animation:none}}
+
+/* Book cover photos */
+.dl-cover.has-img{background-size:cover;background-position:center}
+.dl-cover-pick{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.dl-cover-pick .dl-cover{flex:0 0 auto}
+.dl-cover-btns{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.dl-upload{position:relative;overflow:hidden;cursor:pointer}
+.dl-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.dl-upload:focus-within{outline:2px solid #10bed4;outline-offset:2px}

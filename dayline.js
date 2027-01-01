@@ -507,7 +507,28 @@ function dlSaveJar(){const J=DL.dl_money.jar;J.name=dlVal("dlj-n")||J.name;J.goa
 
 // ═══════════════════ LIBRARY ═══════════════════
 function dlBookColor(b){let h=0;for(const c of b.title||"")h=(h*31+c.charCodeAt(0))>>>0;return DL_COLORS[h%DL_COLORS.length];}
-function dlCover(b,cls){return '<div class="dl-cover '+(cls||'')+'" style="--c:'+dlBookColor(b)+'" aria-hidden="true"><b>'+esc(b.title)+'</b><small>'+esc(b.author||"")+'</small></div>';}
+const DL_IMG_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function dlCover(b,cls){const img=b.img&&DL_IMG_OK.test(b.img)?b.img:"";
+  if(img)return '<div class="dl-cover has-img '+(cls||'')+'" style="--c:'+dlBookColor(b)+';background-image:linear-gradient(100deg,#0003 0 6%,#fff2 7%,transparent 12%),url(\''+img+'\')" aria-hidden="true"></div>';
+  return '<div class="dl-cover '+(cls||'')+'" style="--c:'+dlBookColor(b)+'" aria-hidden="true"><b>'+esc(b.title)+'</b><small>'+esc(b.author||"")+'</small></div>';}
+// Book cover upload: shrink the photo on the device to a small JPEG (about 20KB)
+// and keep it with the book, so it syncs like the rest of the library.
+let dlBookImg;
+function dlCoverPick(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  if(!/^image\//.test(f.type)){toast("צריך לבחור תמונה");return;}
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const W=240,H=360,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+    const r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;
+    x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(url);
+    dlBookImg=c.toDataURL("image/jpeg",0.72);dlCoverPreview();};
+  im.onerror=()=>{URL.revokeObjectURL(url);toast("לא הצלחתי לפתוח את התמונה");};
+  im.src=url;input.value="";
+}
+function dlCoverClear(){dlBookImg="";dlCoverPreview();}
+function dlCoverPreview(){const box=document.getElementById("dlk-cover");if(!box)return;const b=box.dataset.id?dlBook(box.dataset.id):null;
+  const img=dlBookImg!==undefined?dlBookImg:(b&&b.img)||"";
+  box.innerHTML=dlCover({title:dlVal("dlk-t")||(b&&b.title)||"ספר",author:dlVal("dlk-a"),img})+'<div class="dl-cover-btns"><label class="btn dl-upload">📷 '+(img?'החלפת תמונה':'העלאת תמונה')+'<input type="file" accept="image/*" onchange="dlCoverPick(this)"/></label>'+(img?'<button type="button" class="btn" onclick="dlCoverClear()">הסר תמונה</button>':'')+'</div>';}
 function dlRenderLibrary(){
   const el=document.getElementById("pg-library");if(!el)return;
   const B=DL.dl_books,t=todayStr(),reading=B.filter(b=>b.status==="reading"),want=B.filter(b=>b.status==="want"),done=B.filter(b=>b.status==="done");
@@ -537,10 +558,12 @@ function dlRead(id,n){const b=dlBook(id);const max=b.pages||Infinity;const nc=Ma
 function dlSetPage(id){const b=dlBook(id),raw=dlVal("pg-in-"+id);if(raw==="")return;const v=Math.round(dlNum(raw));dlRead(id,v-b.cur);}
 function dlBookStatus(id,st){const b=dlBook(id);b.status=st;if(st==="done"){b.finished=todayStr();if(b.pages&&b.cur<b.pages){dlLogPages(b,0);b.cur=b.pages;}}dlSave("dl_books");dlRenderLibrary();}
 function dlEditBook(id){
-  const b=id?dlBook(id):null;
-  dlSheet(b?"עריכת ספר":"ספר חדש",'<label class="dl-lbl">שם הספר<input id="dlk-t" class="inp" value="'+esc(b?b.title:"")+'"/></label><label class="dl-lbl">סופר/ת<input id="dlk-a" class="inp" value="'+esc(b?b.author||"":"")+'"/></label><div class="dl-row2"><label class="dl-lbl">מספר עמודים<input id="dlk-p" type="number" min="1" class="inp" value="'+(b?b.pages||"":"")+'"/></label><label class="dl-lbl">עמוד נוכחי<input id="dlk-c" type="number" min="0" class="inp" value="'+(b?b.cur:0)+'"/></label></div><label class="dl-lbl">מדף<select id="dlk-s" class="inp">'+[["reading","קורא עכשיו"],["want","רוצה לקרוא"],["done","סיימתי"]].map(([v,l])=>'<option value="'+v+'" '+((b?b.status:"reading")===v?'selected':'')+'>'+l+'</option>').join("")+'</select></label><div class="dl-actions">'+(b?'<button class="btn dl-danger dl-hold" data-hold="dlDelBook" data-arg="'+id+'" data-tip="החזק כדי לאשר"><span>החזק · מחק</span></button>':'')+'<button class="btn btn-p" onclick="dlWithProgress(this,()=>dlSaveBook('+(b?'\''+id+'\'':'')+'))">שמור</button></div>');
+  const b=id?dlBook(id):null;dlBookImg=undefined;
+  dlSheet(b?"עריכת ספר":"ספר חדש",'<div id="dlk-cover" class="dl-cover-pick" data-id="'+(b?id:'')+'"></div><label class="dl-lbl">שם הספר<input id="dlk-t" class="inp" value="'+esc(b?b.title:"")+'"/></label><label class="dl-lbl">סופר/ת<input id="dlk-a" class="inp" value="'+esc(b?b.author||"":"")+'"/></label><div class="dl-row2"><label class="dl-lbl">מספר עמודים<input id="dlk-p" type="number" min="1" class="inp" value="'+(b?b.pages||"":"")+'"/></label><label class="dl-lbl">עמוד נוכחי<input id="dlk-c" type="number" min="0" class="inp" value="'+(b?b.cur:0)+'"/></label></div><label class="dl-lbl">מדף<select id="dlk-s" class="inp">'+[["reading","קורא עכשיו"],["want","רוצה לקרוא"],["done","סיימתי"]].map(([v,l])=>'<option value="'+v+'" '+((b?b.status:"reading")===v?'selected':'')+'>'+l+'</option>').join("")+'</select></label><div class="dl-actions">'+(b?'<button class="btn dl-danger dl-hold" data-hold="dlDelBook" data-arg="'+id+'" data-tip="החזק כדי לאשר"><span>החזק · מחק</span></button>':'')+'<button class="btn btn-p" onclick="dlWithProgress(this,()=>dlSaveBook('+(b?'\''+id+'\'':'')+'))">שמור</button></div>');
+  dlCoverPreview();
 }
 function dlSaveBook(id){const title=dlVal("dlk-t");if(!title){toast("מה שם הספר?");return;}const v={title,author:dlVal("dlk-a"),pages:Math.round(dlNum(dlVal("dlk-p"))),cur:Math.round(dlNum(dlVal("dlk-c"))),status:dlVal("dlk-s")||"reading"};if(v.pages)v.cur=Math.min(v.cur,v.pages);
+  if(dlBookImg!==undefined)v.img=dlBookImg;
   if(id){const b=dlBook(id);if(v.status==="done"&&b.status!=="done")v.finished=todayStr();Object.assign(b,v);}else DL.dl_books.push(Object.assign({id:dlId(),log:{},finished:v.status==="done"?todayStr():""},v));return dlCommit("dl_books",()=>{dlCloseSheet();dlRenderLibrary();});}
 function dlDelBook(id){DL.dl_books=DL.dl_books.filter(b=>b.id!==id);dlSave("dl_books");dlCloseSheet();dlRenderLibrary();}
 

@@ -24,6 +24,11 @@ return function runtime() {
     verify: token => getAuth(app).verifyIdToken(token, true),
     store: {
       async get(path) { const s = await db.doc(path).get(); return s.exists ? s.data() : null; },
+      // Used by the MyWay connector: exactly one users/{uid} may hold a given key hash.
+      async findUidByField(field, value) {
+        const q = await db.collection('users').where(field, '==', value).limit(2).get();
+        return q.size === 1 ? q.docs[0].id : null;
+      },
       async list(path, limit, after) {
         let q = db.collection(path).orderBy(FieldPath.documentId()).limit(limit);
         if (after) q = q.startAfter(after);

@@ -693,6 +693,7 @@ function renderProfileModal(){
   // Garmin data belongs only to the server-configured account.
   h+='<div class="card" style="margin-bottom:11px"><div style="font-size:13px;font-weight:800;margin-bottom:8px">Garmin</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">ריצות חדשות נבדקות אוטומטית בפתיחת האפליקציה.</div><button id="garmin-import-btn" onclick="refreshGarminRuns(true)" class="btn btn-p" style="width:100%">בדוק ריצות עכשיו</button><div id="garmin-status" role="status" style="font-size:12px;margin-top:8px"></div></div>';
 
+  if(typeof claudeConnectorCard==="function")h+=claudeConnectorCard();
   h+='<div class="card"><button type="button" class="btn" onclick="openJarvisMemory()">Jarvis — זיכרון והרשאות</button><p style="font-size:12px;color:var(--muted)">ניהול זיכרונות באישור שלך. שיחה קולית תתווסף בהמשך.</p></div>';
 
   // Actions
@@ -700,6 +701,7 @@ function renderProfileModal(){
   h+='<button onclick="signOutFromProfile()" style="width:100%;padding:13px;border-radius:11px;border:1px solid rgba(232,92,74,0.3);background:rgba(232,92,74,0.06);color:var(--coral);font-family:Rubik,sans-serif;font-size:13px;font-weight:700;cursor:pointer">🚪 התנתק</button>';
 
   document.getElementById("profile-modal-content").innerHTML=h;
+  if(typeof claudeConnectorRefresh==="function")claudeConnectorRefresh();
 }
 function saveProfileChanges(){
   const name=document.getElementById("pf-name").value.trim();
@@ -1864,7 +1866,7 @@ function buildScoreHTML(){
     h+='</div>';
     tl.forEach(task=>{
       h+='<div style="display:flex;align-items:center;gap:8px;padding:4px 0 4px 8px">';
-      h+='<span style="font-size:11px;flex:1;color:'+(task.done?"var(--text)":"var(--muted)")+'">'+(task.done?task.text:'<s style="opacity:0.4">'+task.text+'</s>')+'</span>';
+      h+='<span style="font-size:11px;flex:1;color:'+(task.done?"var(--text)":"var(--muted)")+'">'+(task.done?esc(task.text):'<s style="opacity:0.4">'+esc(task.text)+'</s>')+'</span>';
       h+='<span style="font-size:13px;color:var(--teal)">'+(task.done?"✓":"")+'</span>';
       h+='</div>';
     });
@@ -2050,7 +2052,7 @@ function buildNotesHTML(){
   NOTES.forEach((n,i)=>{
     h+='<div class="card">';
     h+='<div style="display:flex;justify-content:space-between">';
-    h+='<div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">'+fmtDate(n.date)+' · '+n.time+'</div><div style="font-size:13px;line-height:1.5">'+n.text+'</div></div>';
+    h+='<div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">'+fmtDate(n.date)+' · '+n.time+'</div><div style="font-size:13px;line-height:1.5">'+esc(n.text)+'</div></div>';
     h+='<button onclick="delNote('+i+')" style="background:none;border:none;color:var(--muted2);cursor:pointer;font-size:15px;padding:2px">✕</button>';
     h+='</div></div>';
   });
@@ -3208,6 +3210,7 @@ showLoading();
     if(typeof gcAuthChanged==='function')gcAuthChanged(user);
     if(typeof clearGarminData==='function')clearGarminData();
     if(typeof stopGarminRunSync==='function')stopGarminRunSync();
+    if(typeof stopLiveSync==='function')stopLiveSync();
     garminRouteCache.clear();
     if(user){
       currentUser=user;
@@ -3219,6 +3222,7 @@ showLoading();
       updateUserUI(user);
       renderDash();
       startGarminRunSync(user);
+      if(typeof startLiveSync==='function')startLiveSync(user);
       if(isNew && !load("visited",false)){
         obStep=0;
         document.getElementById("onboarding").style.display="flex";
@@ -3294,6 +3298,7 @@ function animCount(el,target,dur=900){
 <script src="/jarvis-memory.js"></script>
 <script src="/dayline.js"></script>
 <script src="/dayline-motion.js"></script>
+<script src="/myway-live.js"></script>
 <script>if(typeof currentUser!=='undefined'&&currentUser){if(gc.uid!==currentUser.uid)gcAuthChanged(currentUser);else gcRestoreConnection(currentUser);}</script>
 </body>
 </html>

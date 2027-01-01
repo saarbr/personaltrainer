@@ -13,3 +13,14 @@
   node_bundler = "esbuild"
   external_node_modules = ["@google-cloud/firestore"]
 
+
+[functions.mcp]
+  node_bundler = "esbuild"
+  external_node_modules = ["@google-cloud/firestore"]
+
+# MyWay connector for Claude: https://<site>/mcp/<key>
+[[redirects]]
+  from = "/mcp/*"
+  to = "/.netlify/functions/mcp/:splat"
+  status = 200
+  force = true
