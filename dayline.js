@@ -80,21 +80,32 @@ const dlVal=id=>{const el=document.getElementById(id);return el?el.value.trim():
 const DL_TL_START=360,DL_TL_END=1440,DL_PXM=0.8;
 const DL_BLOCK_PRESETS=[["עבודה עמוקה",540,90,0],["אימון",1080,60,2],["ארוחת צהריים",780,45,3],["זמן משפחה",1140,90,4],["קריאה",1320,30,6]];
 function dlBlocks(date){return (DL.dl_blocks[date]||[]).slice().sort((a,b)=>a.s-b.s);}
+// Today's timed Google Calendar events, as {t,s,d,col} (minutes from midnight).
+// The Today hero and dial show these; the calendar card below lists them.
+function dlCalEvents(date){
+  try{
+    if(typeof gc==="undefined"||typeof gcTimedLayout!=="function")return [];
+    const data=gc.weeks?.[gcSunday(date)];if(!data)return [];
+    return gcTimedLayout(data.events,date).map(x=>({t:x.event.summary||"אירוע",s:x.start,d:x.end-x.start,col:gcEventColor(x.event)}));
+  }catch(e){return [];}
+}
+function dlRefreshHero(){const el=document.getElementById("dl-hero");if(el&&currentPg==="dash")el.outerHTML=dlHeroHTML();}
 function dlArc(cx,cy,r,m0,m1){
   const a=m=>(m/1440)*2*Math.PI-Math.PI/2;
   const p=m=>[cx+r*Math.cos(a(m)),cy+r*Math.sin(a(m))];
   const [x0,y0]=p(m0),[x1,y1]=p(m1);
   return 'M'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+r+' '+r+' 0 '+((m1-m0)>720?1:0)+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2);
 }
-function dlDial(date){
+function dlDial(date,events){
+  events=events||[];
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
   const cx=100,cy=100,r=78;
-  let s='<svg class="dl-dial-svg" viewBox="0 0 200 200" role="img" aria-label="שעון היום: השעה '+dlHM(nm)+', '+dlBlocks(date).length+' בלוקים מתוכננים">';
+  let s='<svg class="dl-dial-svg" viewBox="0 0 200 200" role="img" aria-label="שעון היום: השעה '+dlHM(nm)+', '+events.length+' אירועים ביומן">';
   s+='<circle cx="100" cy="100" r="'+r+'" fill="none" stroke="#1f252d" stroke-width="14"/>';
   s+='<path d="'+dlArc(cx,cy,r,0,360)+'" fill="none" stroke="#3a4049" stroke-width="14" opacity=".55"/>';
   s+='<path d="'+dlArc(cx,cy,r,1380,1439.9)+'" fill="none" stroke="#3a4049" stroke-width="14" opacity=".55"/>';
   if(nm>1)s+='<path d="'+dlArc(cx,cy,r-13,0,nm)+'" fill="none" stroke="#10bed4" stroke-width="3" stroke-linecap="round" opacity=".8"/>';
-  dlBlocks(date).forEach(b=>{const e=Math.min(1439.9,b.s+b.d);if(e>b.s+1)s+='<path d="'+dlArc(cx,cy,r,b.s+2,e-2)+'" fill="none" stroke="'+DL_COLORS[b.c%DL_COLORS.length]+'" stroke-width="14"><title>'+esc(b.t)+' '+dlHM(b.s)+'–'+dlHM(b.s+b.d)+'</title></path>';});
+  events.forEach(b=>{const e=Math.min(1439.9,b.s+b.d);if(e>b.s+1)s+='<path d="'+dlArc(cx,cy,r,b.s+2,e-2)+'" fill="none" stroke="'+b.col+'" stroke-width="14"><title>'+esc(b.t)+' '+dlHM(b.s)+'–'+dlHM(b.s+b.d)+'</title></path>';});
   for(let h=0;h<24;h+=6){const a=(h/24)*2*Math.PI-Math.PI/2;s+='<text x="'+(cx+(r+16)*Math.cos(a)).toFixed(1)+'" y="'+(cy+(r+16)*Math.sin(a)+3.5).toFixed(1)+'" text-anchor="middle" class="dl-dial-h">'+String(h).padStart(2,"0")+'</text>';}
   const a=(nm/1440)*2*Math.PI-Math.PI/2;
   s+='<circle cx="'+(cx+r*Math.cos(a)).toFixed(2)+'" cy="'+(cy+r*Math.sin(a)).toFixed(2)+'" r="7" fill="#edf1f7" stroke="#292e34" stroke-width="3"/>';
@@ -114,48 +125,36 @@ function dlStepsFor(date){
 }
 function dlPagesOn(date){return DL.dl_books.reduce((a,b)=>a+dlNum((b.log||{})[date]),0);}
 function dlTodayHTML(){
-  const t=todayStr(),now=new Date(),hour=now.getHours();
-  const greet=hour<5?"לילה טוב":hour<12?"בוקר טוב":hour<17?"צהריים טובים":hour<21?"ערב טוב":"לילה טוב";
-  const tasks=TASKS[t]||[],done=tasks.filter(x=>x.done).length,blocks=dlBlocks(t);
-  const name=getUserFirstName();
-  let h='<section class="dl-hero"><div class="dl-hero-text"><div class="mw-eyebrow">'+esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))+'</div>';
-  h+='<h1>'+esc(greet)+(name?', '+name:'')+'.</h1>';
-  h+='<p>'+(blocks.length?blocks.length+' בלוקים בלוח הזמנים':'עדיין אין בלוקים ליום')+' · '+(tasks.length?done+' מתוך '+tasks.length+' משימות':'הרשימה ריקה')+'</p>';
-  const next=blocks.find(b=>b.s+b.d>hour*60+now.getMinutes());
-  if(next)h+='<div class="dl-next"><i style="background-color:'+DL_COLORS[next.c%DL_COLORS.length]+'"></i>'+(next.s<=hour*60+now.getMinutes()?'עכשיו':'הבא')+': <b>'+esc(next.t)+'</b> <span class="num">'+dlHM(next.s)+'</span></div>';
-  h+='</div><div class="dl-dial">'+dlDial(t)+'</div></section>';
+  const t=todayStr();
+  let h=dlHeroHTML();
 
   // stat cards
-  const P=DL.dl_prefs,water=DL.dl_water[t]||0,st=dlStepsFor(t),pages=dlPagesOn(t);
+  const P=DL.dl_prefs,st=dlStepsFor(t),pages=dlPagesOn(t);
   const habDone=HABITS_DEF.filter(x=>(HABIT_LOG[t]||{})[x.id]).length;
   h+='<div class="dl-stats">';
-  h+=dlStatCard("water","💧 מים",water+'<small>/'+P.water+'</small>',"כוסות היום",water/P.water*100,dlTone("line"),"",'<span class="dl-mini"><button onclick="dlWater(-1)" aria-label="הורד כוס">−</button><button onclick="dlWater(1)" aria-label="הוסף כוס">+</button></span>');
   h+=dlStatCard("steps","👟 צעדים",st.steps?dlFmt(st.steps):"0",st.garmin?"מ־Garmin · יעד "+dlFmt(P.steps):"יעד "+dlFmt(P.steps),st.steps/P.steps*100,"#00a888","goTo('health')");
   h+=dlStatCard("read","📖 קריאה",pages+'<small> עמ׳</small>',"יעד "+P.read+" ליום",pages/P.read*100,"#9887ef","goTo('library')");
   h+=dlStatCard("habits","✅ הרגלים",habDone+'<small>/'+HABITS_DEF.length+'</small>',HABITS_DEF.length?"הושלמו היום":"הוסף הרגלים",HABITS_DEF.length?habDone/HABITS_DEF.length*100:0,"#d28e05",HABITS_DEF.length?"document.querySelector('.mw-checklist')?.scrollIntoView({behavior:'smooth',block:'center'})":"openHabitsEdit()");
   h+='</div>';
 
   h+='<div class="dl-today-grid">';
-  // timeline
-  h+='<section class="card dl-tl-card"><div class="dl-card-head"><h2>ציר היום</h2><button class="dl-add dl-magnet" onclick="dlEditBlock()">+ בלוק</button></div>';
-  h+='<p class="dl-hint">גרור בלוק כדי להזיז, משוך את הקצה התחתון לשינוי משך. אפשר גם חצים במקלדת.</p>';
-  h+='<div class="dl-tl-scroll" id="dl-tl-scroll"><div class="dl-tl" id="dl-tl" style="height:'+((DL_TL_END-DL_TL_START)*DL_PXM)+'px">';
-  for(let m=DL_TL_START;m<DL_TL_END;m+=60)h+='<div class="dl-tl-hour" style="top:'+((m-DL_TL_START)*DL_PXM)+'px"><span class="num">'+dlHM(m)+'</span></div>';
-  const nm=hour*60+now.getMinutes();
-  if(nm>=DL_TL_START)h+='<div class="dl-tl-now" style="top:'+((nm-DL_TL_START)*DL_PXM)+'px" aria-hidden="true"></div>';
-  blocks.forEach(b=>{
-    const top=(Math.max(b.s,DL_TL_START)-DL_TL_START)*DL_PXM,ht=Math.max(22,b.d*DL_PXM);const col=DL_COLORS[b.c%DL_COLORS.length];
-    h+='<div class="dl-block'+(b.d<50?' dl-block-sm':'')+'" data-id="'+b.id+'" tabindex="0" role="button" aria-label="'+esc(b.t)+' '+dlHM(b.s)+' עד '+dlHM(b.s+b.d)+'. חצים להזזה, Enter לעריכה" style="top:'+top+'px;height:'+ht+'px;--c:'+col+'"><b>'+esc(b.t)+'</b><span class="num dl-block-time">'+dlHM(b.s)+'–'+dlHM(b.s+b.d)+'</span><i class="dl-rs" aria-hidden="true"></i></div>';
-  });
-  h+='</div></div>';
-  if(!blocks.length)h+='<div class="dl-presets"><span>התחלה מהירה:</span>'+DL_BLOCK_PRESETS.map((p,i)=>'<button onclick="dlAddPreset('+i+')">'+esc(p[0])+'</button>').join("")+'</div>';
-  h+='</section>';
-
-  // list + focus column
-  h+='<div class="dl-col">';
+  // list + focus side by side
   h+=dlTodayListHTML(t);
   h+=dlFocusHTML(t);
-  h+='</div></div>';
+  h+='</div>';
+  return h;
+}
+function dlHeroHTML(){
+  const t=todayStr(),now=new Date(),hour=now.getHours();
+  const greet=hour<5?"לילה טוב":hour<12?"בוקר טוב":hour<17?"צהריים טובים":hour<21?"ערב טוב":"לילה טוב";
+  const tasks=TASKS[t]||[],done=tasks.filter(x=>x.done).length,blocks=dlCalEvents(t);
+  const name=getUserFirstName();
+  let h='<section class="dl-hero" id="dl-hero"><div class="dl-hero-text"><div class="mw-eyebrow">'+esc(now.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"}))+'</div>';
+  h+='<h1>'+esc(greet)+(name?', '+name:'')+'.</h1>';
+  h+='<p>'+(blocks.length?blocks.length+(blocks.length===1?' אירוע':' אירועים')+' ביומן':'אין אירועים ביומן היום')+' · '+(tasks.length?done+' מתוך '+tasks.length+' משימות':'הרשימה ריקה')+'</p>';
+  const nm=hour*60+now.getMinutes(),next=blocks.find(b=>b.s+b.d>nm);
+  if(next)h+='<div class="dl-next"><i style="background-color:'+next.col+'"></i>'+(next.s<=nm?'עכשיו':'הבא')+': <b>'+esc(next.t)+'</b> <span class="num">'+dlHM(next.s)+'</span></div>';
+  h+='</div><div class="dl-dial">'+dlDial(t,blocks)+'</div></section>';
   return h;
 }
 function dlTodayListHTML(t){

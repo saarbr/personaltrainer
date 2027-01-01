@@ -140,5 +140,6 @@ function gcRenderToday(){
   if(gc.error)h+='<p class="gc-message gc-error" role="alert">'+esc(gc.error)+'</p>';
   el.innerHTML=h+'</section>';
   gcPositionTimeline(el.id);
+  if(typeof dlRefreshHero==='function')dlRefreshHero();
 }
 function gcRefreshToday(){if(gc.loading)return;gc.week=gcSunday(gcDay());gcLoad();}
