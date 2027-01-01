@@ -534,14 +534,14 @@ async function loadFromFirestore(uid){
     const snap=await db.collection("users").doc(uid).get();
     if(!snap.exists)return true; // brand new user
     const d=snap.data();
-    ["runs","comp","nut","burns","goals","tasks","habit_log","quick_notes","journals","habits_def","visited","profile","user_plan","debrief"].concat(typeof DL_KEYS!=="undefined"?DL_KEYS:[]).forEach(k=>{
+    ["runs","comp","nut","burns","goals","tasks","habit_log","quick_notes","journals","habits_def","visited","profile","user_plan","debrief","str_log"].concat(typeof DL_KEYS!=="undefined"?DL_KEYS:[]).forEach(k=>{
       if(d[k]!==undefined)try{localStorage.setItem("tr_"+k,JSON.stringify(d[k]));}catch(e){}
     });
     RUNS=load("runs",[]);COMP=load("comp",{});NUT=load("nut",{});
     BURNS=load("burns",{});GOALS=load("goals",{});TASKS=load("tasks",{});
     HABIT_LOG=load("habit_log",{});NOTES=load("quick_notes",[]);
     JOURNALS=load("journals",{});HABITS_DEF=load("habits_def",[]);
-    WORKOUT_HIST=load("workout_hist",{});DEBRIEF=load("debrief",{});
+    WORKOUT_HIST=load("workout_hist",{});DEBRIEF=load("debrief",{});STR_LOG=load("str_log",[]);
     PROFILE=load("profile",PROFILE);USER_PLAN=load("user_plan",null);WEEK_PLAN=load("week_plan",{});
     if(typeof dlReload==="function")dlReload();
     if(d.displayName&&!PROFILE.name){PROFILE.name=d.displayName;save("profile",PROFILE);}
@@ -1148,7 +1148,7 @@ function toggleHabit(id,date){
 // ═══════════════════════════════════════════════
 function renderFitness(){
   const el=document.getElementById("pg-fitness");
-  const intro='<div class="mw-page-intro"><div><div class="mw-eyebrow">MOVE WITH INTENTION</div><h1>התנועה שלך.</h1><p>תוכנית, ביצוע והתקדמות. אימון אחד בכל פעם.</p></div></div>';
+  const intro='<div class="mw-page-intro"><div><div class="mw-eyebrow">MOVE WITH INTENTION</div><h1>התנועה שלך.</h1><p>תוכנית, ביצוע והתקדמות. אימון אחד בכל פעם.</p></div><button class="btn btn-p dl-magnet" style="white-space:nowrap" onclick="openPastWorkout(null,this)">+ אימון שעשיתי</button></div>';
   el.innerHTML=intro+buildFitnessCalendar();
 }
 
@@ -1366,7 +1366,8 @@ function renderDayHistory(dateStr){
   let h='';
   dayRuns.forEach(r=>{h+=renderHistRunCard(r);});
   dayStr.forEach(s=>{h+=renderHistStrengthCard(s);});
-  activities.forEach(([,workout])=>{
+  activities.forEach(([key,workout])=>{
+    if(typeof pwActivityCard==="function"){h+=pwActivityCard(key,workout);return;}
     const {icon,title,color}=workoutDisplay(workout);
     h+='<div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:6px">';
     h+='<div style="color:'+color+';font-size:12px;font-weight:700">'+icon+' '+esc(title)+'</div>'+renderActivityDetails(workout)+'</div>';
@@ -1409,6 +1410,7 @@ function buildFitnessCalendar(){
     h+='<div style="margin-bottom:8px">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px">';
     h+='<div style="font-size:13px;font-weight:900;color:'+(isToday?"var(--purple)":"var(--text)")+'">'+day+' <span style="font-size:10px;font-weight:700;color:var(--muted)">'+fmtShort(dateStr)+'</span></div>';
+    if(isPast)h+='<button onclick="openPastWorkout(\''+dateStr+'\',this)" aria-label="הוסף אימון שעשיתי" title="הוסף אימון שעשיתי" style="padding:2px 7px;border-radius:5px;border:none;background:rgba(255,122,69,0.13);color:var(--purple);font-family:Rubik,sans-serif;font-size:10px;font-weight:700;cursor:pointer">+</button>';
     if(!isPast)h+='<button onclick="addWorkoutToDay(\''+day+'\')" style="padding:2px 7px;border-radius:5px;border:none;background:rgba(255,122,69,0.13);color:var(--purple);font-family:Rubik,sans-serif;font-size:10px;font-weight:700;cursor:pointer">+</button>';
     h+='</div>';
     if(isToday)h+='<span style="font-size:8px;background:var(--purple);color:#fff;padding:1px 6px;border-radius:3px;font-weight:700">היום</span>';
@@ -1417,8 +1419,10 @@ function buildFitnessCalendar(){
     h+='</div>';
     h+='<div style="height:1px;background:var(--border);margin-bottom:8px"></div>';
 
+    const manualToday=isToday&&typeof pwTodayManual==="function"?pwTodayManual(dateStr):"";
     if(isPast){
       h+=renderDayHistory(dateStr);
+    } else if(!workouts.length&&manualToday){
     } else if(!workouts.length){
       h+='<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0;color:var(--muted)">';
       h+='<span style="font-size:22px">😴</span>';
@@ -1496,6 +1500,7 @@ function buildFitnessCalendar(){
       });
     }
 
+    h+=manualToday;
     if(!isPast)recentGarminRuns().filter(run=>run.date===dateStr).forEach(run=>{h+=renderHistRunCard(run);});
     h+='</div>';
   });
@@ -3085,6 +3090,7 @@ function animCount(el,target,dur=900){
 <script src="/dayline.js"></script>
 <script src="/dayline-motion.js"></script>
 <script src="/myway-nutrition.js"></script>
+<script src="/myway-pastworkout.js"></script>
 <script src="/myway-live.js"></script>
 <script>if(typeof currentUser!=='undefined'&&currentUser){if(gc.uid!==currentUser.uid)gcAuthChanged(currentUser);else gcRestoreConnection(currentUser);}</script>
 </body>

@@ -469,3 +469,12 @@
 
 .dl-nut-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .dl-nut-tip{font-size:12px;color:var(--muted);margin:-4px 0 12px}
+
+/* Past workout: exercise rows */
+.pw-ex-head,.pw-ex-row{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr)) 30px;gap:6px;align-items:center}
+.pw-ex-head{font-size:11px;color:var(--muted);margin-bottom:4px}
+.pw-ex-row{margin-bottom:6px}
+.pw-ex-row .inp{padding-inline:8px;min-width:0;text-align:center}
+.pw-ex-row .inp:first-child{text-align:start}
+.pw-ex-x{border:0;background:none;color:var(--muted);cursor:pointer;height:30px;border-radius:50%}
+.pw-ex-x:disabled{opacity:.25;cursor:default}

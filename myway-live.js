@@ -4,7 +4,7 @@
    changes made elsewhere into the open app, so an entry Claude adds shows up here
    right away, and the next save in the app does not write over it. */
 
-const LIVE_KEYS = ["tasks", "habit_log", "quick_notes", "goals", "habits_def", "nut", "burns"];
+const LIVE_KEYS = ["tasks", "habit_log", "quick_notes", "goals", "habits_def", "nut", "burns", "runs", "comp", "str_log"];
 let liveSync = { unsubscribe: null, pending: false, timer: null };
 
 function liveApply(d) {
@@ -19,6 +19,7 @@ function liveApply(d) {
   TASKS = load("tasks", {}); HABIT_LOG = load("habit_log", {}); NOTES = load("quick_notes", []);
   GOALS = load("goals", {}); HABITS_DEF = load("habits_def", []);
   NUT = load("nut", {}); BURNS = load("burns", {});
+  RUNS = load("runs", []); COMP = load("comp", {}); STR_LOG = load("str_log", []);
   if (typeof dlReload === "function") dlReload();
   return true;
 }

@@ -13,8 +13,10 @@ function dlWithProgress(btn,fn){
   dlPendingBtn=btn;
   try{fn();}finally{dlPendingBtn=null;}
 }
+// App data that is not in DL (older MyWay globals) saved through dlCommit.
+function dlValueOf(k){return k in DL?DL[k]:({nut:()=>NUT,runs:()=>RUNS,str_log:()=>STR_LOG,comp:()=>COMP}[k]||(()=>undefined))();}
 function dlCommit(keys,after){
-  const writes=[].concat(keys).map(k=>Promise.resolve(save(k,k==="nut"?NUT:DL[k])).catch(()=>{}));
+  const writes=[].concat(keys).map(k=>Promise.resolve(save(k,dlValueOf(k))).catch(()=>{}));
   const all=Promise.all(writes),btn=dlPendingBtn;dlPendingBtn=null;
   if(!btn||dlReduced()||!btn.isConnected){if(after)after();return all;}
   btn.style.width=btn.offsetWidth+"px";btn.classList.add("dl-prog");void btn.offsetWidth;
