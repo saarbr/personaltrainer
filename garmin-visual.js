@@ -41,6 +41,22 @@ function gwSleepStages(sleep){
 function gwRow(label,value,unit=''){return '<div class="gw-row"><span>'+esc(label)+'</span><strong>'+(value===null?'—':esc(String(value)))+' <small style="font-size:10px;color:var(--muted);font-weight:400">'+esc(value===null?'אין נתון':unit)+'</small></strong></div>';}
 function gwShiftDate(delta){const date=new Date(garminView.date+'T12:00:00');date.setDate(date.getDate()+delta);const next=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');if(next<=todayStr())changeGarminDate(next);}
 function gwScroll(section){document.getElementById('gw-'+section)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
+// Finds the most recent record in a Garmin response that has one of the fields
+// (responses differ by endpoint: a list, {data:[...]}, or nested objects).
+function gwLatest(section,keys){
+  if(section?.status!=='ok')return null;
+  const found=[];
+  (function walk(v,depth){
+    if(!v||typeof v!=='object'||depth>5)return;
+    if(Array.isArray(v)){v.forEach(x=>walk(x,depth+1));return;}
+    const val=garminPick(v,keys);
+    if(val!==null){const d=v.calendarDate||v.summaryDate||v.measurementDate||v.date||v.startDate||v.calendarDateLocal||'';found.push({val,d:typeof d==='string'?d:String(d)});}
+    Object.values(v).forEach(x=>{if(x&&typeof x==='object')walk(x,depth+1);});
+  })(section.data,0);
+  if(!found.length)return null;
+  found.sort((a,b)=>a.d.localeCompare(b.d));
+  return found[found.length-1].val;
+}
 function renderGarminVisual(){
   const el=document.getElementById('pg-garmin');if(!el)return;
   if(!currentUser){el.textContent='יש להיכנס לחשבון כדי לצפות בנתוני Garmin.';return;}
@@ -50,7 +66,7 @@ function renderGarminVisual(){
   const displayDate=new Date(date+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
   let h='<div class="gw"><div class="mw-page-intro"><div><div class="mw-eyebrow">LISTEN TO YOUR BODY</div><h1>הגוף שלך, בתמונה.</h1><p>השינה, ההתאוששות והתנועה שלך. מרחב אחד להקשיב לגוף.</p></div><span class="mw-date-pill">'+esc(displayDate)+'</span></div>';
   h+='<div class="gw-toolbar"><div class="gw-date-group"><button onclick="gwShiftDate(-1)" aria-label="היום הקודם">→</button><label class="mw-sr" for="garmin-date">יום</label><input id="garmin-date" type="date" max="'+todayStr()+'" value="'+date+'" onchange="changeGarminDate(this.value)"/><button onclick="gwShiftDate(1)" aria-label="היום הבא" '+(date>=todayStr()?'disabled':'')+'>←</button></div><button class="gw-refresh" onclick="loadGarminWellness()" '+(garminView.loading?'disabled':'')+'><span aria-hidden="true">↻</span> '+(garminView.loading?'מעדכן…':'רענון נתונים')+'</button></div><div class="gw-source">מקור: Garmin · '+esc(displayDate)+'</div>';
-  h+='<div class="gw-tabs" role="group" aria-label="מעבר למדדים"><button onclick="gwScroll(\'sleep\')">שינה</button><button onclick="gwScroll(\'recovery\')">התאוששות</button><button onclick="gwScroll(\'heart\')">דופק</button><button onclick="gwScroll(\'movement\')">תנועה</button></div>';
+  h+='<div class="gw-tabs" role="group" aria-label="מעבר למדדים"><button onclick="gwScroll(\'sleep\')">שינה</button><button onclick="gwScroll(\'recovery\')">התאוששות</button><button onclick="gwScroll(\'heart\')">דופק</button><button onclick="gwScroll(\'movement\')">תנועה</button><button onclick="gwScroll(\'fitness\')">כושר</button></div>';
   if(garminView.error)h+='<div role="alert" class="gw-notice gw-error">'+esc(garminView.error)+'</div>';
   const result=garminView.result;
   if(garminView.loading)h+='<div class="gw-grid" role="status" aria-live="polite"><div class="gw-loading">מתחברים לנתוני היום שלך…</div><div class="gw-loading">טוענים שינה והתאוששות…</div></div>';
@@ -75,6 +91,13 @@ function renderGarminVisual(){
     if(steps!==null&&target>0)h+='<div class="gw-progress-track"><div class="gw-progress-fill" style="width:'+Math.min(100,steps/target*100)+'%"></div></div>';
     h+=gwRow('פעילות מתונה',garminPick(summary,['moderateIntensityMinutes']),'דקות')+gwRow('פעילות עצימה',garminPick(summary,['vigorousIntensityMinutes']),'דקות')+gwRow('קומות שעלית',garminPick(summary,['floorsAscended']),'קומות')+'</section>';
     h+=gwPanelStart('energy','הוצאה אנרגטית','activity','ENERGY')+'<div class="gw-duo">'+gwMetric('קלוריות פעילות',garminPick(summary,['activeKilocalories']),'קק״ל')+gwMetric('סה״כ קלוריות',garminPick(summary,['totalKilocalories']),'קק״ל')+'</div><div class="gw-sub" style="margin-top:18px;line-height:1.8">הערכת ההוצאה האנרגטית של Garmin ליום הנבחר. הנתון עשוי להשתנות לאחר סנכרון השעון.</div></section>';
+    const stress=gwLatest(s.stress,['overallStressLevel','averageStressLevel','avgStressLevel','value'])??garminPick(summary,['averageStressLevel']);
+    const vo2=gwLatest(s.vo2max,['generic.vo2MaxPreciseValue','generic.vo2MaxValue','vo2MaxPreciseValue','vo2MaxValue']);
+    const fitAge=gwLatest(s.fitnessAge,['fitnessAge']);
+    const chronoAge=gwLatest(s.fitnessAge,['chronologicalAge']);
+    let weight=gwLatest(s.weight,['weight']);if(weight!==null&&weight>1000)weight=Math.round(weight/100)/10;
+    h+=gwPanelStart('fitness','כושר וגוף','heart','FITNESS')+'<div class="gw-duo">'+gwMetric('לחץ ממוצע היום',stress===null||stress<0?null:Math.round(stress),'מתוך 100')+gwMetric('VO2 Max',vo2===null?null:Math.round(vo2*10)/10,'מ״ל/ק״ג/דק׳')+'</div><div class="gw-duo" style="margin-top:12px">'+gwMetric('גיל כושר',fitAge===null?null:Math.round(fitAge*10)/10,chronoAge!==null?'גיל בפועל '+Math.round(chronoAge):'שנים')+gwMetric('משקל אחרון',weight,'ק״ג')+'</div>';
+    h+='<div class="gw-sub" style="margin-top:14px">VO2 Max ומשקל: המדידה האחרונה מ־30 הימים האחרונים. לחץ: 0–25 מנוחה, 26–50 נמוך, 51–75 בינוני, מעל 75 גבוה.</div></section>';
     h+='<section class="gw-panel gw-panel-wide"><div class="gw-panel-title"><h2>'+gwIcon('activity')+'הפעילויות שלך</h2><span class="gw-kicker">ACTIVITY</span></div>'+gwSectionNote(s.activities);
     const activities=s.activities?.status==='ok'&&Array.isArray(s.activities.data)?s.activities.data:[];
     if(!activities.length&&s.activities?.status!=='error')h+='<div class="gw-chart-empty">אין פעילויות להצגה ביום הזה.</div>';

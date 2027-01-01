@@ -51,7 +51,7 @@ test('owner-only Garmin import preserves provider speed and never returns creden
   assert.equal(health.sections.sleep.data.dailySleepDTO.sleepTimeSeconds,28800);
   assert.equal(health.sections.hrv.status,'error');
   assert.equal(health.sections.steps.data[0].totalSteps,4321);
-  assert.equal(Object.keys(health.sections).length,7);
+  assert.equal(Object.keys(health.sections).length,11);
   assert.equal((await handler({...event,body:JSON.stringify({action:'wellness',date:'2026-02-30'})})).statusCode,400);
   assert.equal((await handler({...event,body:JSON.stringify({action:'anything'})})).statusCode,400);
   global.fetch=lastRunFetch;

@@ -30,7 +30,7 @@ const DL_COLORS=DL_COLORS_DARK.slice();
 const DL_GROUPS={
   dash:{nav:"dash"},
   plans:{nav:"plans",chips:[["plans","יעדים וטיולים"],["productivity","מיקוד"],["calendar","לוח שנה"]]},
-  health:{nav:"health",chips:[["health","צעדים"],["fitness","כושר"],["nutrition","תזונה"],["garmin","Garmin"]]},
+  health:{nav:"health",chips:[["garmin","Garmin"],["fitness","כושר"],["nutrition","תזונה"]]},
   money:{nav:"money"},library:{nav:"library"}
 };
 const DL_PAGE_GROUP={dash:"dash",plans:"plans",productivity:"plans",calendar:"plans",health:"health",fitness:"health",nutrition:"health",garmin:"health",money:"money",library:"library"};
@@ -132,7 +132,7 @@ function dlTodayHTML(){
   const P=DL.dl_prefs,st=dlStepsFor(t),pages=dlPagesOn(t);
   const habDone=HABITS_DEF.filter(x=>(HABIT_LOG[t]||{})[x.id]).length;
   h+='<div class="dl-stats">';
-  h+=dlStatCard("steps","👟 צעדים",st.steps?dlFmt(st.steps):"0",st.garmin?"מ־Garmin · יעד "+dlFmt(P.steps):"יעד "+dlFmt(P.steps),st.steps/P.steps*100,"#00a888","goTo('health')");
+  h+=dlStatCard("steps","👟 צעדים",st.steps?dlFmt(st.steps):"0",st.garmin?"מ־Garmin · יעד "+dlFmt(P.steps):"יעד "+dlFmt(P.steps),st.steps/P.steps*100,"#00a888","goTo('garmin')");
   h+=dlStatCard("read","📖 קריאה",pages+'<small> עמ׳</small>',"יעד "+P.read+" ליום",pages/P.read*100,"#9887ef","goTo('library')");
   h+=dlStatCard("habits","✅ הרגלים",habDone+'<small>/'+HABITS_DEF.length+'</small>',HABITS_DEF.length?"הושלמו היום":"הוסף הרגלים",HABITS_DEF.length?habDone/HABITS_DEF.length*100:0,"#d28e05",HABITS_DEF.length?"document.querySelector('.mw-checklist')?.scrollIntoView({behavior:'smooth',block:'center'})":"openHabitsEdit()");
   h+='</div>';

@@ -852,6 +852,7 @@ function renderPage(p){
 }
 const PAGE_TITLES={dash:"היום שלי",fitness:"תנועה ואימונים",nutrition:"תזונה ואנרגיה",productivity:"מיקוד והתקדמות",garmin:"הגוף שלי · Garmin",calendar:"לוח השנה שלי",plans:"התכניות שלי",health:"הליכה וצעדים",money:"הכסף שלי",library:"הספרייה שלי"};
 function goTo(pg){
+  if(pg==="health")pg="garmin"; // Health opens on Garmin; steps live on Today
   if(!document.getElementById("pg-"+pg))pg="dash";
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.getElementById("pg-"+pg).classList.add("active");

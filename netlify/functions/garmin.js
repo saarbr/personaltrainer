@@ -46,6 +46,8 @@ exports.handler = async (event) => {
     }
     if (body.action === 'wellness') {
       const date = body.date;
+      const daysBefore = n => { const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+      const month = daysBefore(30);
       // Fixed endpoint allowlist; never accept arbitrary provider URLs from callers.
       const paths = {
         sleep: `/sleep-service/sleep/dailySleep?date=${date}`,
@@ -54,7 +56,11 @@ exports.handler = async (event) => {
         hrv: `/hrv-service/hrv/${date}`,
         bodyBattery: `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${date}&endDate=${date}`,
         heartRate: `/wellness-service/wellness/dailyHeartRate?date=${date}`,
-        activities: `/activitylist-service/activities/search/activities?start=0&limit=20&startDate=${date}&endDate=${date}`
+        activities: `/activitylist-service/activities/search/activities?start=0&limit=20&startDate=${date}&endDate=${date}`,
+        stress: `/usersummary-service/stats/stress/daily/${date}/${date}`,
+        vo2max: `/metrics-service/metrics/maxmet/daily/${month}/${date}`,
+        fitnessAge: `/fitnessage-service/fitnessage/v2/${date}`,
+        weight: `/weight-service/weight/range/${month}/${date}?includeAll=true`
       };
       const sections = await Promise.all(Object.entries(paths).map(async ([name,path]) => {
         try {
