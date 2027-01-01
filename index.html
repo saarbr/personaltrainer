@@ -850,7 +850,7 @@ function renderPage(p){
   else if(p==="calendar")gcRender();
   else if(typeof dlRender==="function")dlRender(p);
 }
-const PAGE_TITLES={dash:"היום שלי",fitness:"תנועה ואימונים",nutrition:"תזונה ואנרגיה",productivity:"מיקוד והתקדמות",garmin:"הגוף שלי · Garmin",calendar:"לוח השנה שלי",plans:"התכניות שלי",health:"הליכה וצעדים",money:"הכסף שלי",library:"הספרייה שלי"};
+const PAGE_TITLES={dash:"היום שלי",fitness:"תנועה ואימונים",nutrition:"תזונה ואנרגיה",productivity:"מיקוד והתקדמות",garmin:"הגוף שלי",calendar:"לוח השנה שלי",plans:"התכניות שלי",health:"הליכה וצעדים",money:"הכסף שלי",library:"הספרייה שלי"};
 function goTo(pg){
   if(pg==="health")pg="garmin"; // Health opens on Garmin; steps live on Today
   if(!document.getElementById("pg-"+pg))pg="dash";
