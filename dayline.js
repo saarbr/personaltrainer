@@ -1,6 +1,6 @@
 /* Dayline — life-planner layer for MyWay.
    Adds the Today widgets (day dial, draggable timeline, stat cards, top three,
-   focus timer) and the Plans / Health / Money / Family / Library / Journal tabs.
+   focus timer) and the Plans / Health / Money / Library tabs.
    Every value is stored through MyWay's own save()/load(), so it lives in the
    same localStorage keys and the same users/{uid} Firestore document. */
 
@@ -31,9 +31,9 @@ const DL_GROUPS={
   dash:{nav:"dash"},
   plans:{nav:"plans",chips:[["plans","יעדים וטיולים"],["productivity","מיקוד"],["calendar","לוח שנה"]]},
   health:{nav:"health",chips:[["health","צעדים"],["fitness","כושר"],["nutrition","תזונה"],["garmin","Garmin"]]},
-  money:{nav:"money"},family:{nav:"family"},library:{nav:"library"},journal:{nav:"journal"}
+  money:{nav:"money"},library:{nav:"library"}
 };
-const DL_PAGE_GROUP={dash:"dash",plans:"plans",productivity:"plans",calendar:"plans",health:"health",fitness:"health",nutrition:"health",garmin:"health",money:"money",family:"family",library:"library",journal:"journal"};
+const DL_PAGE_GROUP={dash:"dash",plans:"plans",productivity:"plans",calendar:"plans",health:"health",fitness:"health",nutrition:"health",garmin:"health",money:"money",library:"library"};
 function dlNavSync(pg){
   const group=DL_PAGE_GROUP[pg]||pg;
   document.querySelectorAll(".nb").forEach(b=>{const on=b.dataset.pg===group;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
@@ -45,7 +45,7 @@ function dlNavSync(pg){
 }
 function dlRender(p){
   if(p==="plans")dlRenderPlans();else if(p==="health")dlRenderHealth();else if(p==="money")dlRenderMoney();
-  else if(p==="family")dlRenderFamily();else if(p==="library")dlRenderLibrary();else if(p==="journal")dlRenderJournal();
+  else if(p==="library")dlRenderLibrary();
 }
 function dlRerender(){if(currentPg==="dash")renderDash();else dlRender(currentPg);}
 
@@ -378,12 +378,11 @@ function dlDelTrip(id){DL.dl_trips=DL.dl_trips.filter(x=>x.id!==id);dlSave("dl_t
 function dlReviewHTML(){
   const wk=dlReviewWeek||weekKeyOf(todayStr()),days=[...Array(7)].map((_,i)=>addDaysStr(wk,i));
   const r=DL.dl_reviews[wk]||{};
-  let tDone=0,tAll=0,habD=0,habAll=0,focus=0,steps=0,pages=0,moods=[];
-  days.forEach(d=>{const ts=TASKS[d]||[];tAll+=ts.length;tDone+=ts.filter(x=>x.done).length;habAll+=HABITS_DEF.length;habD+=HABITS_DEF.filter(x=>(HABIT_LOG[d]||{})[x.id]).length;focus+=DL.dl_focus[d]||0;steps+=dlStepsFor(d).steps;pages+=dlPagesOn(d);const m=dlMoodFor(d);if(m)moods.push(m);});
-  const avgMood=moods.length?moods.reduce((a,b)=>a+b,0)/moods.length:0;
+  let tDone=0,tAll=0,habD=0,habAll=0,focus=0,steps=0,pages=0;
+  days.forEach(d=>{const ts=TASKS[d]||[];tAll+=ts.length;tDone+=ts.filter(x=>x.done).length;habAll+=HABITS_DEF.length;habD+=HABITS_DEF.filter(x=>(HABIT_LOG[d]||{})[x.id]).length;focus+=DL.dl_focus[d]||0;steps+=dlStepsFor(d).steps;pages+=dlPagesOn(d);});
   let h='<section class="card dl-review"><div class="dl-card-head"><h2>סיכום שבועי</h2><div class="dl-weeknav"><button onclick="dlReviewNav(-7)" aria-label="שבוע קודם">›</button><span>'+esc(dlFmtDate(days[0]))+' – '+esc(dlFmtDate(days[6]))+'</span><button onclick="dlReviewNav(7)" aria-label="שבוע הבא" '+(addDaysStr(wk,7)>todayStr()?'disabled':'')+'>‹</button></div></div>';
   h+='<div class="dl-kpis">';
-  [["משימות",tDone+"/"+tAll],["הרגלים",habAll?Math.round(habD/habAll*100)+"%":"—"],["דקות מיקוד",focus],["צעדים",dlFmt(steps)],["עמודים",pages],["מצב רוח",avgMood?DL_MOODS[Math.round(avgMood)-1][0]:"—"]].forEach(([l,v])=>h+='<div><span>'+l+'</span><b class="num">'+v+'</b></div>');
+  [["משימות",tDone+"/"+tAll],["הרגלים",habAll?Math.round(habD/habAll*100)+"%":"—"],["דקות מיקוד",focus],["צעדים",dlFmt(steps)],["עמודים",pages]].forEach(([l,v])=>h+='<div><span>'+l+'</span><b class="num">'+v+'</b></div>');
   h+='</div>';
   [["wins","🏆 מה הלך טוב השבוע?"],["lessons","💡 מה למדתי?"],["next","🎯 שלושה דברים לשבוע הבא"]].forEach(([k,l])=>h+='<label class="dl-lbl">'+l+'<textarea class="inp" rows="2" onchange="dlSaveReview(\''+wk+'\',\''+k+'\',this.value)">'+esc(r[k]||"")+'</textarea></label>');
   h+='<div class="dl-lbl">איך היה השבוע?<div class="dl-seg dl-rating" role="radiogroup">'+[1,2,3,4,5].map(n=>'<button role="radio" aria-checked="'+(r.rating===n)+'" class="'+(r.rating===n?'on':'')+'" onclick="dlSaveReview(\''+wk+'\',\'rating\','+n+');dlRenderPlans()">'+"★".repeat(n)+'</button>').join("")+'</div></div>';
@@ -506,37 +505,6 @@ function dlJar(sign){const a=dlNum(dlVal("dlj-a"));if(a<=0){toast("הזן סכו
 function dlEditJar(){const J=DL.dl_money.jar;dlSheet("צנצנת חיסכון",'<label class="dl-lbl">למה חוסכים?<input id="dlj-n" class="inp" value="'+esc(J.name)+'"/></label><div class="dl-row2"><label class="dl-lbl">יעד (₪)<input id="dlj-g" type="number" min="1" class="inp" value="'+J.goal+'"/></label><label class="dl-lbl">נחסך עד כה (₪)<input id="dlj-s" type="number" min="0" class="inp" value="'+J.saved+'"/></label></div><div class="dl-actions"><button class="btn btn-p" onclick="dlWithProgress(this,()=>dlSaveJar())">שמור</button></div>');}
 function dlSaveJar(){const J=DL.dl_money.jar;J.name=dlVal("dlj-n")||J.name;J.goal=Math.max(1,dlNum(dlVal("dlj-g")));J.saved=Math.max(0,dlNum(dlVal("dlj-s")));return dlCommit("dl_money",()=>{dlCloseSheet();dlRenderMoney();});}
 
-// ═══════════════════ FAMILY ═══════════════════
-function dlNextBirthday(bday){
-  if(!bday)return null;const t=todayStr(),y=+t.slice(0,4);let next=y+bday.slice(4);if(next<t)next=(y+1)+bday.slice(4);
-  return {date:next,days:dlDaysBetween(t,next),age:+next.slice(0,4)-+bday.slice(0,4)};
-}
-function dlRenderFamily(){
-  const el=document.getElementById("pg-family");if(!el)return;
-  const F=DL.dl_family;
-  let h=dlIntro("PEOPLE · TOGETHER","המשפחה שלי","האנשים הקרובים, ימי הולדת שמתקרבים ורשימה משותפת.");
-  const up=F.members.map(m=>({m,n:dlNextBirthday(m.bday)})).filter(x=>x.n).sort((a,b)=>a.n.days-b.n.days);
-  if(up.length&&up[0].n.days<=30){const x=up[0];h+='<section class="card dl-bday-banner"><span>🎂</span><div><b>'+(x.n.days===0?'היום יום ההולדת של '+esc(x.m.name)+'!':'עוד '+x.n.days+' ימים — יום ההולדת של '+esc(x.m.name))+'</b><small>גיל '+x.n.age+' · '+esc(dlFmtDate(x.n.date,{weekday:"long",day:"numeric",month:"long"}))+'</small></div></section>';}
-  h+='<div class="dl-section-head"><h2>בני המשפחה</h2><button class="dl-add dl-magnet" onclick="dlEditMember()">+ הוסף</button></div>';
-  if(!F.members.length)h+='<p class="dl-empty card">הוסף את בני המשפחה כדי לעקוב אחרי ימי הולדת ומשימות משותפות.</p>';
-  else h+='<div class="dl-members">'+F.members.map((m,i)=>{const n=dlNextBirthday(m.bday);return '<button class="dl-member" style="--c:'+DL_COLORS[i%DL_COLORS.length]+'" onclick="dlEditMember(\''+m.id+'\')"><span class="dl-avatar">'+esc(m.emoji||"🙂")+'</span><b>'+esc(m.name)+'</b><small>'+esc(m.role||"")+'</small>'+(n?'<small class="num">🎂 '+(n.days===0?'היום':'בעוד '+n.days+' ימים')+'</small>':'')+'</button>';}).join("")+'</div>';
-  // shared list
-  const L=F.list;
-  h+='<section class="card"><div class="dl-card-head"><h2>רשימה משפחתית</h2><span class="dl-count num">'+L.filter(x=>x.done).length+'/'+L.length+'</span></div><ul class="dl-ms">'+L.map((x,k)=>'<li class="'+(x.done?'done':'')+'"><button class="dl-check" role="checkbox" aria-checked="'+!!x.done+'" aria-label="'+esc(x.t)+'" onclick="dlFamToggle('+k+')">'+(x.done?'✓':'')+'</button><span>'+esc(x.t)+'</span>'+(x.who?'<em class="dl-who">'+esc(x.who)+'</em>':'')+'<button class="dl-del" aria-label="מחק" onclick="dlFamDel('+k+')">✕</button></li>').join("")+'</ul>';
-  h+='<div class="dl-inline"><input id="dlf-t" class="inp" placeholder="לקנות מתנה, לקבוע ארוחת שישי…" aria-label="פריט חדש" onkeydown="if(event.key===\'Enter\')dlFamAdd()"/>'+(F.members.length?'<select id="dlf-w" class="inp" aria-label="אחראי" style="max-width:130px"><option value="">כולם</option>'+F.members.map(m=>'<option>'+esc(m.name)+'</option>').join("")+'</select>':'')+'<button class="btn btn-p" onclick="dlFamAdd()" aria-label="הוסף">+</button></div></section>';
-  if(up.length){h+='<section class="card"><h2>ימי הולדת קרובים</h2><ul class="dl-bdays">'+up.map(x=>'<li><span>'+esc(x.m.emoji||"🙂")+'</span><b>'+esc(x.m.name)+'</b><span>'+esc(dlFmtDate(x.n.date,{day:"numeric",month:"long"}))+'</span><span class="num">'+(x.n.days===0?'היום':x.n.days+' ימים')+'</span></li>').join("")+'</ul></section>';}
-  el.innerHTML=h;
-}
-function dlFamToggle(k){const x=DL.dl_family.list[k];x.done=!x.done;dlSave("dl_family");dlRenderFamily();}
-function dlFamDel(k){DL.dl_family.list.splice(k,1);dlSave("dl_family");dlRenderFamily();}
-function dlFamAdd(){const t=dlVal("dlf-t");if(!t)return;DL.dl_family.list.push({t,who:dlVal("dlf-w"),done:false});dlSave("dl_family");dlRenderFamily();setTimeout(()=>document.getElementById("dlf-t")?.focus(),0);}
-function dlEditMember(id){
-  const m=id?DL.dl_family.members.find(x=>x.id===id):null;
-  dlSheet(m?"עריכת בן משפחה":"בן משפחה חדש",'<div class="dl-row2"><label class="dl-lbl" style="flex:0 0 76px">סמל<input id="dlm-e" class="inp" maxlength="4" style="text-align:center" value="'+esc(m?m.emoji||"":"🙂")+'"/></label><label class="dl-lbl">שם<input id="dlm-n" class="inp" value="'+esc(m?m.name:"")+'"/></label></div><div class="dl-row2"><label class="dl-lbl">קרבה<input id="dlm-r" class="inp" placeholder="אמא, בן, בת זוג…" value="'+esc(m?m.role||"":"")+'"/></label><label class="dl-lbl">תאריך לידה<input id="dlm-b" type="date" class="inp" value="'+esc(m?m.bday||"":"")+'"/></label></div><div class="dl-actions">'+(m?'<button class="btn dl-danger dl-hold" data-hold="dlDelMember" data-arg="'+id+'" data-tip="החזק כדי לאשר"><span>החזק · הסר</span></button>':'')+'<button class="btn btn-p" onclick="dlWithProgress(this,()=>dlSaveMember('+(m?'\''+id+'\'':'')+'))">שמור</button></div>');
-}
-function dlSaveMember(id){const name=dlVal("dlm-n");if(!name){toast("מה השם?");return;}const v={name,emoji:dlVal("dlm-e")||"🙂",role:dlVal("dlm-r"),bday:dlVal("dlm-b")};if(id)Object.assign(DL.dl_family.members.find(x=>x.id===id),v);else DL.dl_family.members.push(Object.assign({id:dlId()},v));return dlCommit("dl_family",()=>{dlCloseSheet();dlRenderFamily();});}
-function dlDelMember(id){DL.dl_family.members=DL.dl_family.members.filter(x=>x.id!==id);dlSave("dl_family");dlCloseSheet();dlRenderFamily();}
-
 // ═══════════════════ LIBRARY ═══════════════════
 function dlBookColor(b){let h=0;for(const c of b.title||"")h=(h*31+c.charCodeAt(0))>>>0;return DL_COLORS[h%DL_COLORS.length];}
 function dlCover(b,cls){return '<div class="dl-cover '+(cls||'')+'" style="--c:'+dlBookColor(b)+'" aria-hidden="true"><b>'+esc(b.title)+'</b><small>'+esc(b.author||"")+'</small></div>';}
@@ -576,86 +544,12 @@ function dlSaveBook(id){const title=dlVal("dlk-t");if(!title){toast("מה שם �
   if(id){const b=dlBook(id);if(v.status==="done"&&b.status!=="done")v.finished=todayStr();Object.assign(b,v);}else DL.dl_books.push(Object.assign({id:dlId(),log:{},finished:v.status==="done"?todayStr():""},v));return dlCommit("dl_books",()=>{dlCloseSheet();dlRenderLibrary();});}
 function dlDelBook(id){DL.dl_books=DL.dl_books.filter(b=>b.id!==id);dlSave("dl_books");dlCloseSheet();dlRenderLibrary();}
 
-// ═══════════════════ JOURNAL ═══════════════════
-const DL_MOODS=[["😞","קשה"],["😕","לא משהו"],["😐","בסדר"],["🙂","טוב"],["😄","מצוין"]];
-/* Diverging scale: warm (hard) → neutral → cool (great). */
-const DL_MOOD_DARK=["#e76624","#b4714e","#6b7178","#3a97a3","#10bed4"];
-const DL_MOOD_LIGHT=["#d9581c","#eba57f","#b9c0c8","#6cc3ce","#0a97ab"];
-const DL_MOOD_COLORS=DL_MOOD_DARK.slice();
-const DL_TAGS=["אסיר תודה","רגוע","אנרגטי","עייף","לחוץ","שמח","משפחה","עבודה","ספורט","טבע"];
-let dlJ={mood:0,tags:[],filter:"",year:null};
-function dlMoodFor(date){
-  const es=DL.dl_journal.filter(e=>e.date===date&&e.mood);
-  if(es.length)return es.reduce((a,e)=>a+e.mood,0)/es.length;
-  const old=(typeof JOURNALS!=="undefined"&&JOURNALS[date]||{}).mood;
-  return old?Math.ceil(old/2):0;
-}
-function dlRenderJournal(){
-  const el=document.getElementById("pg-journal");if(!el)return;
-  const t=todayStr();
-  let h=dlIntro("MOOD · WORDS","היומן האישי","כמה שורות ביום, תגית למצב הרוח — והשנה שלך נצבעת פיקסל אחרי פיקסל.");
-  h+='<section class="card dl-composer"><h2>מה עובר עליך?</h2><div class="dl-moods" role="radiogroup" aria-label="מצב רוח">'+DL_MOODS.map(([e,l],i)=>'<button role="radio" aria-checked="'+(dlJ.mood===i+1)+'" class="'+(dlJ.mood===i+1?'on':'')+'" style="--c:'+DL_MOOD_COLORS[i]+'" onclick="dlJ.mood='+(i+1)+';dlKeepDraft();dlRenderJournal()"><span>'+e+'</span><small>'+l+'</small></button>').join("")+'</div>';
-  h+='<textarea id="dlj-text" class="inp" rows="4" placeholder="היום הרגשתי…" oninput="dlJ.draft=this.value">'+esc(dlJ.draft||"")+'</textarea>';
-  const allTags=[...new Set(DL_TAGS.concat(...DL.dl_journal.map(e=>e.tags||[])))];
-  h+='<div class="dl-tags" role="group" aria-label="תגיות">'+allTags.map(tg=>'<button aria-pressed="'+dlJ.tags.includes(tg)+'" class="dl-tag'+(dlJ.tags.includes(tg)?' on':'')+'" data-t="'+esc(tg)+'" onclick="dlToggleTag(this.dataset.t)">#'+esc(tg)+'</button>').join("")+'<input id="dlj-newtag" class="inp dl-tag-in" placeholder="+ תגית" aria-label="תגית חדשה" onkeydown="if(event.key===\'Enter\'){dlKeepDraft();dlToggleTag(this.value.trim().replace(/^#/,\'\'))}"/></div>';
-  h+='<button class="btn btn-p" style="width:100%" onclick="dlWithProgress(this,dlSaveEntry)">שמור רשומה</button></section>';
-
-  // year in pixels
-  const year=dlJ.year||+t.slice(0,4);
-  let px='<div class="dl-pixels" role="grid" aria-label="שנה בפיקסלים '+year+'"><div class="dl-px-row dl-px-head" role="row"><span></span>'+[...Array(31)].map((_,d)=>'<span class="num">'+((d+1)%5===0||d===0?d+1:'')+'</span>').join("")+'</div>';
-  for(let m=0;m<12;m++){
-    px+='<div class="dl-px-row" role="row"><span class="dl-px-m">'+new Date(year,m,1).toLocaleDateString("he-IL",{month:"short"})+'</span>';
-    const dim=new Date(year,m+1,0).getDate();
-    for(let d=1;d<=31;d++){
-      if(d>dim){px+='<i class="dl-px none"></i>';continue;}
-      const ds=year+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),mood=dlMoodFor(ds),lvl=mood?Math.round(mood):0;
-      px+='<i role="gridcell" class="dl-px'+(ds===t?' today':'')+(ds>t?' future':'')+'" '+(lvl?'style="background-color:'+DL_MOOD_COLORS[lvl-1]+'" ':'')+'data-tip="'+esc(dlFmtDate(ds,{day:"numeric",month:"long"}))+(lvl?' · '+DL_MOODS[lvl-1][1]:' · אין רשומה')+'" aria-label="'+ds+(lvl?' '+DL_MOODS[lvl-1][1]:'')+'"></i>';
-    }
-    px+='</div>';
-  }
-  px+='</div>';
-  const counts=[0,0,0,0,0];for(let m=0;m<12;m++)for(let d=1;d<=new Date(year,m+1,0).getDate();d++){const v=dlMoodFor(year+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"));if(v)counts[Math.round(v)-1]++;}
-  h+='<section class="card"><div class="dl-card-head"><h2>שנה בפיקסלים</h2><div class="dl-weeknav"><button onclick="dlJ.year='+(year-1)+';dlRenderJournal()" aria-label="שנה קודמת">›</button><span class="num">'+year+'</span><button onclick="dlJ.year='+(year+1)+';dlRenderJournal()" aria-label="שנה הבאה" '+(year>=+t.slice(0,4)?'disabled':'')+'>‹</button></div></div>'+px;
-  h+='<div class="dl-px-legend">'+DL_MOODS.map(([e,l],i)=>'<span><i style="background-color:'+DL_MOOD_COLORS[i]+'"></i>'+e+' '+l+' <b class="num">'+counts[i]+'</b></span>').join("")+'</div></section>';
-
-  // entries
-  h+='<section class="card"><div class="dl-card-head"><h2>רשומות</h2><div class="dl-search'+(dlJ.q?' open':'')+'"><input id="dl-jq" class="dl-search-in" placeholder="חיפוש ברשומות…" aria-label="חיפוש ברשומות" value="'+esc(dlJ.q||"")+'" tabindex="'+(dlJ.q?0:-1)+'" oninput="dlJ.q=this.value;dlRenderEntries()" onkeydown="if(event.key===\'Escape\'){event.stopPropagation();this.value=\'\';dlJ.q=\'\';dlRenderEntries();dlSearchToggle(false)}" onblur="if(!this.value)dlSearchToggle(false)"/><button class="dl-search-btn" aria-label="חיפוש" aria-expanded="'+!!dlJ.q+'" onclick="dlSearchToggle(true)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div></div><div id="dl-entries-box">'+dlEntriesHTML()+'</div></section>';
-  el.innerHTML=h;
-}
-function dlEntriesHTML(){
-  const q=(dlJ.q||"").trim().toLowerCase();
-  const usedTags=[...new Set([].concat(...DL.dl_journal.map(e=>e.tags||[])))];
-  const list=DL.dl_journal.filter(e=>(!dlJ.filter||(e.tags||[]).includes(dlJ.filter))&&(!dlJ.fav||e.fav)&&(!q||(e.text||"").toLowerCase().includes(q)||(e.tags||[]).some(t=>t.toLowerCase().includes(q)))).slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
-  const lim=dlJ.limit||15;
-  let h='<div class="dl-tags dl-filter"><button class="dl-tag'+(!dlJ.filter&&!dlJ.fav?' on':'')+'" onclick="dlJ.filter=\'\';dlJ.fav=false;dlRenderEntries()">הכול</button><button class="dl-tag'+(dlJ.fav?' on':'')+'" onclick="dlJ.fav=!dlJ.fav;dlRenderEntries()">♥ אהובים</button>'+usedTags.map(tg=>'<button class="dl-tag'+(dlJ.filter===tg?' on':'')+'" onclick="dlJ.filter=dlJ.filter===this.dataset.t?\'\':this.dataset.t;dlRenderEntries()" data-t="'+esc(tg)+'">#'+esc(tg)+'</button>').join("")+'</div>';
-  h+='<p class="dl-count" style="margin:0 2px 10px">'+list.length+' רשומות'+(q?' תואמות ל־„'+esc(dlJ.q.trim())+'"':'')+'</p>';
-  if(!list.length)return h+'<p class="dl-empty">'+(q||dlJ.filter||dlJ.fav?'לא נמצאו רשומות.':'הרשומה הראשונה מחכה לך למעלה.')+'</p>';
-  h+='<ul class="dl-entries">'+list.slice(0,lim).map(e=>'<li style="--c:'+(e.mood?DL_MOOD_COLORS[e.mood-1]:'#6b7178')+'"><div class="dl-entry-head"><span class="dl-entry-mood" aria-label="'+(e.mood?DL_MOODS[e.mood-1][1]:'')+'">'+(e.mood?DL_MOODS[e.mood-1][0]:'📝')+'</span><b>'+esc(dlFmtDate(e.date,{weekday:"long",day:"numeric",month:"long"}))+'</b><small class="num">'+esc(e.time||"")+'</small>'+dlHeart(e)+'<button class="dl-del dl-hold" aria-label="החזק כדי למחוק רשומה" data-tip="החזק כדי למחוק" data-hold="dlDelEntry" data-arg="'+e.id+'">✕</button></div>'+(e.text?'<p>'+esc(e.text).replace(/\n/g,"<br>")+'</p>':'')+((e.tags||[]).length?'<div class="dl-entry-tags">'+e.tags.map(tg=>'<span>#'+esc(tg)+'</span>').join("")+'</div>':'')+'</li>').join("")+'</ul>';
-  if(list.length>lim)h+='<button class="btn" style="width:100%" onclick="dlJ.limit=(dlJ.limit||15)+30;dlRenderEntries()">הצג עוד ('+(list.length-lim)+')</button>';
-  return h;
-}
-function dlRenderEntries(){const box=document.getElementById("dl-entries-box");if(box)box.innerHTML=dlEntriesHTML();else dlRenderJournal();}
-function dlSearchToggle(open){const w=document.querySelector(".dl-search");if(!w)return;w.classList.toggle("open",open);const inp=w.querySelector("input"),btn=w.querySelector("button");inp.tabIndex=open?0:-1;btn.setAttribute("aria-expanded",String(open));if(open)setTimeout(()=>inp.focus(),60);}
-const DL_HEART="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z";
-function dlHeart(e){return '<button class="dl-heart'+(e.fav?' on':'')+'" aria-pressed="'+!!e.fav+'" aria-label="'+(e.fav?'הסר מהאהובים':'סמן כאהוב')+'" onclick="dlToggleFav(\''+e.id+'\',this)"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="lh-'+e.id+'"><path d="'+DL_HEART+'"/></clipPath></defs><g clip-path="url(#lh-'+e.id+')"><rect width="24" height="24" fill="#1f252d"/><g class="dl-liquid"><path d="M-24 2 q3 -2 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 V30 H-24Z" fill="#e24d8b"/></g></g><path d="'+DL_HEART+'" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>';}
-function dlToggleFav(id,btn){const e=DL.dl_journal.find(x=>x.id===id);if(!e)return;e.fav=!e.fav;dlSave("dl_journal");btn.classList.toggle("on",e.fav);btn.setAttribute("aria-pressed",String(e.fav));btn.setAttribute("aria-label",e.fav?"הסר מהאהובים":"סמן כאהוב");if(e.fav){btn.classList.remove("burst");void btn.offsetWidth;btn.classList.add("burst");}}
-function dlKeepDraft(){const ta=document.getElementById("dlj-text");if(ta)dlJ.draft=ta.value;}
-function dlToggleTag(tg){if(!tg)return;dlKeepDraft();const i=dlJ.tags.indexOf(tg);if(i>=0)dlJ.tags.splice(i,1);else dlJ.tags.push(tg);dlRenderJournal();}
-function dlSaveEntry(){
-  dlKeepDraft();const text=(dlJ.draft||"").trim();
-  if(!text&&!dlJ.mood){toast("כתוב משהו או בחר מצב רוח");return;}
-  DL.dl_journal.push({id:dlId(),date:todayStr(),time:new Date().toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}),text,mood:dlJ.mood||0,tags:dlJ.tags.slice()});
-  dlJ={mood:0,tags:[],filter:dlJ.filter,year:dlJ.year,draft:"",q:dlJ.q,fav:dlJ.fav,limit:dlJ.limit};return dlCommit("dl_journal",()=>{toast("✓ נשמר ביומן");dlRenderJournal();});
-}
-function dlDelEntry(id){DL.dl_journal=DL.dl_journal.filter(e=>e.id!==id);dlSave("dl_journal");dlRenderJournal();}
-
 // ═══════════════════ THEME ═══════════════════
 const dlIsBright=()=>document.documentElement.classList.contains("mw-bright");
 function dlTone(k){const b=dlIsBright();return {hit:b?"#0a97ab":"#00a888",miss:b?"#9ed6de":"#2f7f73",line:b?"#257de0":"#338ced"}[k];}
 function dlApplyTheme(){
   const b=dlIsBright();
   DL_COLORS.splice(0,DL_COLORS.length,...(b?DL_COLORS_LIGHT:DL_COLORS_DARK));
-  DL_MOOD_COLORS.splice(0,DL_MOOD_COLORS.length,...(b?DL_MOOD_LIGHT:DL_MOOD_DARK));
   const btn=document.getElementById("mw-theme-btn");
   if(btn){btn.textContent=b?"🌙":"☀️";const l=b?"מעבר לעיצוב כהה":"מעבר לעיצוב בהיר";btn.setAttribute("aria-label",l);btn.title=l;}
   const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=b?"#eef2f6":"#272b30";
