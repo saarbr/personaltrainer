@@ -850,7 +850,7 @@ function renderPage(p){
   else if(p==="calendar")gcRender();
   else if(typeof dlRender==="function")dlRender(p);
 }
-const PAGE_TITLES={dash:"היום שלי",fitness:"תנועה ואימונים",nutrition:"תזונה ואנרגיה",productivity:"מיקוד והתקדמות",garmin:"הגוף שלי",calendar:"לוח השנה שלי",plans:"התכניות שלי",health:"הליכה וצעדים",money:"הכסף שלי",library:"הספרייה שלי"};
+const PAGE_TITLES={dash:"היום שלי",fitness:"תנועה ואימונים",nutrition:"תזונה ואנרגיה",productivity:"ההערות שלי",garmin:"הגוף שלי",calendar:"לוח השנה שלי",plans:"התכניות שלי",health:"הליכה וצעדים",money:"הכסף שלי",library:"הספרייה שלי"};
 function goTo(pg){
   if(pg==="health")pg="garmin"; // Health opens on Garmin; steps live on Today
   if(!document.getElementById("pg-"+pg))pg="dash";
@@ -940,33 +940,7 @@ function renderDash(){
 
   const shortcutStart=h.indexOf('<button class="mw-garmin-shortcut"'),shortcutEnd=h.indexOf('</button>',shortcutStart)+9;
   const dailyShortcut=h.slice(shortcutStart,shortcutEnd);
-  let dateStrip='<div class="neo-week-strip" role="group" aria-label="ימי השבוע — מעבר לנתוני היום">';
-  for(let i=0;i<7;i++){const date=addDaysStr(weekKeyOf(t),i);dateStrip+='<button class="neo-date '+(date===t?'neo-today':'')+'" onclick="scoreDate=\''+date+'\';prodTab=\'score\';goTo(\'productivity\')" aria-label="נתוני '+DAYS[i]+' '+date+'" '+(date===t?'aria-current="date"':'')+'><span>'+DAYS[i]+'</span><b>'+Number(date.slice(8))+'</b></button>';}
-  h=h.slice(0,shortcutStart)+dateStrip+'</div>'+h.slice(shortcutEnd);
-  // ── DAILY SCORE ──
-  const dayScore=calcDayScore(t);
-  const scoreHex=dayScore>=75?"#6FA86B":dayScore>=50?"#E8B54A":"#E85C4A";
-  const scoreColor=dayScore>=75?"var(--teal)":dayScore>=50?"var(--amber)":"var(--coral)";
-  const scoreLabel=dayScore>=90?"יום מושלם! ⭐":dayScore>=75?"יום מעולה! 🔥":dayScore>=50?"יום טוב 👍":dayScore>=30?"יום בינוני 🙂":"יש עוד לאן לגדול 💪";
-  const hasWorkoutToday=getDayWorkouts(dayName).length>0;
-  const workDoneToday=workDone;
-  const habLog=HABIT_LOG[t]||{};
-  const habDone=HABITS_DEF.filter(h=>habLog[h.id]).length;
-  const tasksDoneToday=(TASKS[t]||[]).filter(tk=>tk.done).length;
-  const tasksTotalToday=(TASKS[t]||[]).length;
-  h+='<div class="mw-score-panel" style="text-align:center;padding:10px 2px 18px"><div class="mw-score-label">ההתקדמות שלי היום</div>';
-  h+='<div class="neo-score-wrap" style="position:relative;width:220px;max-width:100%;aspect-ratio:1/1;margin:20px auto">';
-  h+='<svg class="neo-score-svg" viewBox="0 0 220 220" role="img" aria-label="הציון היומי '+dayScore+' מתוך 100"><circle cx="110" cy="110" r="90" fill="none" stroke="#1f252d" stroke-width="12"/><circle class="neo-score-fill" cx="110" cy="110" r="90" fill="none" stroke="#10bfd6" stroke-width="10" stroke-linecap="round" stroke-dasharray="565.487" stroke-dashoffset="'+(565.487*(1-dayScore/100))+'" transform="rotate(-90 110 110)"/></svg>';
-  h+='<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">';
-  h+='<div class="neo-score-caption">הציון היומי</div><div id="score-num" class="num" style="font-size:40px;font-weight:800;color:'+scoreColor+';line-height:1.1">0</div><span style="color:var(--muted);font-size:11px;margin-top:5px">מתוך 100</span>';
-  h+='</div></div>';
-  h+='<div style="text-align:center;font-size:14px;font-weight:800;color:'+scoreColor+';margin-top:6px;margin-bottom:12px">'+scoreLabel+'</div>';
-  h+='<div style="display:flex;gap:18px;justify-content:center">';
-  if(hasWorkoutToday)h+='<div style="display:flex;align-items:center;gap:5px;font-size:11px"><span style="font-size:14px">🏋️</span><span style="font-weight:700;color:'+(workDoneToday?"var(--teal)":"var(--muted)")+'">'+(workDoneToday?"בוצע":"אימון")+'</span></div>';
-  if(HABITS_DEF.length>0)h+='<div style="display:flex;align-items:center;gap:5px;font-size:11px"><span style="font-size:14px">✅</span><span style="font-weight:700;color:var(--muted)">'+habDone+'/'+HABITS_DEF.length+'</span></div>';
-  if(tasksTotalToday>0)h+='<div style="display:flex;align-items:center;gap:5px;font-size:11px"><span style="font-size:14px">📋</span><span style="font-weight:700;color:var(--muted)">'+tasksDoneToday+'/'+tasksTotalToday+'</span></div>';
-  h+='</div></div>';
-
+  h=h.slice(0,shortcutStart)+h.slice(shortcutEnd);
   // ── MORNING REMINDER (yesterday's debrief, before 10:00) ──
   if(hour<10){
     const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
@@ -1115,11 +1089,6 @@ function renderDash(){
   if(latestRoute)loadGarminRoute(latestRoute);
   if(typeof gcRenderToday==='function'){gcRenderToday();gcEnsureToday();}
   if(typeof dlAfterDash==='function')dlAfterDash();
-  requestAnimationFrame(()=>{
-    const numEl=document.getElementById('score-num');
-    if(numEl)animCount(numEl,dayScore);
-    if(dayScore>=100)setTimeout(launchConfetti,400);
-  });
 }
 
 function toggleTask(date,idx){
@@ -1556,15 +1525,8 @@ function nutChangeDay(delta){
 // ═══════════════════════════════════════════════
 function renderProductivity(){
   const el=document.getElementById("pg-productivity");
-  let h='<div class="mw-page-intro"><div><div class="mw-eyebrow">MAKE ROOM FOR WHAT MATTERS</div><h1>מרחב למיקוד.</h1><p>הרגלים קטנים, מחשבות ותכנון שמפנה מקום למה שחשוב.</p></div></div><div class="subtabs">';
-  [["score","📊 ציון"],["notes","📝 הערות"]].forEach(([k,l])=>{
-    h+='<button class="stb'+(prodTab===k?" on":"")+'" onclick="prodTab=\''+k+'\';renderProductivity()" style="background:'+(prodTab===k?"var(--pink)":"var(--bg2)")+'">';
-    h+=l+'</button>';
-  });
-  h+='</div>';
-
-  if(prodTab==="score") h+='<div class="mw-productivity-score">'+buildScoreHTML()+'</div>';
-  else h+=buildNotesHTML();
+  let h='<div class="mw-page-intro"><div><div class="mw-eyebrow">NOTES</div><h1>ההערות שלי.</h1><p>מחשבות ורעיונות, במקום אחד.</p></div></div>';
+  h+=buildNotesHTML();
 
   el.innerHTML=h;
 }

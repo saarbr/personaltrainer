@@ -29,7 +29,7 @@ const DL_COLORS=DL_COLORS_DARK.slice();
 // ═══════════════════ NAVIGATION ═══════════════════
 const DL_GROUPS={
   dash:{nav:"dash"},
-  plans:{nav:"plans",chips:[["plans","יעדים וטיולים"],["productivity","מיקוד"],["calendar","לוח שנה"]]},
+  plans:{nav:"plans",chips:[["plans","יעדים וטיולים"],["productivity","הערות"],["calendar","לוח שנה"]]},
   health:{nav:"health",chips:[["garmin","Garmin"],["fitness","כושר"],["nutrition","תזונה"]]},
   money:{nav:"money"},library:{nav:"library"}
 };
@@ -271,7 +271,7 @@ function dlDragStart(e,el){
 setInterval(()=>{const c=document.getElementById("dl-clock");if(c&&currentPg==="dash"){const n=new Date();const s=dlHM(n.getHours()*60+n.getMinutes());if(c.textContent!==s)renderDash();}},30000);
 
 // ═══════════════════ PLANS ═══════════════════
-let dlFlipped=new Set(),dlReviewWeek=null;
+let dlFlipped=new Set();
 function dlGoalPct(g){const ms=g.ms||[];return ms.length?ms.filter(m=>m.done).length/ms.length:0;}
 function dlIntro(eyebrow,title,sub,action){return '<div class="mw-page-intro"><div><div class="mw-eyebrow">'+eyebrow+'</div><h1>'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+(action||'')+'</div>';}
 function dlMountain(goals){
@@ -308,7 +308,6 @@ function dlRenderPlans(){
   if(!DL.dl_trips.length)h+='<p class="dl-empty card">אין טיולים מתוכננים. הוסף גלויה ראשונה — הפוך אותה כדי לראות את רשימת האריזה.</p>';
   else{h+='<div class="dl-postcards">';DL.dl_trips.slice().sort((a,b)=>(a.from||"9").localeCompare(b.from||"9")).forEach(tr=>h+=dlPostcard(tr));h+='</div>';}
 
-  h+=dlReviewHTML();
   el.innerHTML=h;
 }
 function dlGoalCard(g,i){
@@ -373,22 +372,6 @@ function dlSaveTrip(id){
   return dlCommit("dl_trips",()=>{dlCloseSheet();dlRenderPlans();});
 }
 function dlDelTrip(id){DL.dl_trips=DL.dl_trips.filter(x=>x.id!==id);dlSave("dl_trips");dlCloseSheet();dlRenderPlans();}
-
-function dlReviewHTML(){
-  const wk=dlReviewWeek||weekKeyOf(todayStr()),days=[...Array(7)].map((_,i)=>addDaysStr(wk,i));
-  const r=DL.dl_reviews[wk]||{};
-  let tDone=0,tAll=0,habD=0,habAll=0,focus=0,steps=0,pages=0;
-  days.forEach(d=>{const ts=TASKS[d]||[];tAll+=ts.length;tDone+=ts.filter(x=>x.done).length;habAll+=HABITS_DEF.length;habD+=HABITS_DEF.filter(x=>(HABIT_LOG[d]||{})[x.id]).length;focus+=DL.dl_focus[d]||0;steps+=dlStepsFor(d).steps;pages+=dlPagesOn(d);});
-  let h='<section class="card dl-review"><div class="dl-card-head"><h2>סיכום שבועי</h2><div class="dl-weeknav"><button onclick="dlReviewNav(-7)" aria-label="שבוע קודם">›</button><span>'+esc(dlFmtDate(days[0]))+' – '+esc(dlFmtDate(days[6]))+'</span><button onclick="dlReviewNav(7)" aria-label="שבוע הבא" '+(addDaysStr(wk,7)>todayStr()?'disabled':'')+'>‹</button></div></div>';
-  h+='<div class="dl-kpis">';
-  [["משימות",tDone+"/"+tAll],["הרגלים",habAll?Math.round(habD/habAll*100)+"%":"—"],["דקות מיקוד",focus],["צעדים",dlFmt(steps)],["עמודים",pages]].forEach(([l,v])=>h+='<div><span>'+l+'</span><b class="num">'+v+'</b></div>');
-  h+='</div>';
-  [["wins","🏆 מה הלך טוב השבוע?"],["lessons","💡 מה למדתי?"],["next","🎯 שלושה דברים לשבוע הבא"]].forEach(([k,l])=>h+='<label class="dl-lbl">'+l+'<textarea class="inp" rows="2" onchange="dlSaveReview(\''+wk+'\',\''+k+'\',this.value)">'+esc(r[k]||"")+'</textarea></label>');
-  h+='<div class="dl-lbl">איך היה השבוע?<div class="dl-seg dl-rating" role="radiogroup">'+[1,2,3,4,5].map(n=>'<button role="radio" aria-checked="'+(r.rating===n)+'" class="'+(r.rating===n?'on':'')+'" onclick="dlSaveReview(\''+wk+'\',\'rating\','+n+');dlRenderPlans()">'+"★".repeat(n)+'</button>').join("")+'</div></div>';
-  return h+'</section>';
-}
-function dlReviewNav(d){dlReviewWeek=addDaysStr(dlReviewWeek||weekKeyOf(todayStr()),d);dlRenderPlans();}
-function dlSaveReview(wk,k,v){const r=DL.dl_reviews[wk]=DL.dl_reviews[wk]||{};r[k]=typeof v==="string"?v.trim():v;dlSave("dl_reviews");if(typeof v==="string")toast("✓ נשמר");}
 
 // ═══════════════════ HEALTH (steps & walks) ═══════════════════
 function dlRenderHealth(){
