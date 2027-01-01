@@ -53,8 +53,17 @@ const TOOLS = [
       const spent = (money.exp || []).filter(e => (e.date || '').startsWith(month)).reduce((s, e) => s + (+e.amt || 0), 0);
       const books = (doc.dl_books || []).filter(b => b.status === 'reading').map(b => b.title + ' — page ' + (b.cur || 0) + (b.pages ? '/' + b.pages : ''));
       const goals = (doc.dl_goals || []).map(g => g.title + (g.due ? ' (due ' + g.due + ')' : '') + ': ' + (g.ms || []).filter(m => m.done).length + '/' + (g.ms || []).length + ' milestones');
+      const meals = (doc.nut?.[date] || []);
+      const eaten = meals.reduce((t, e) => ({ cal: t.cal + (+e.cal || 0), p: t.p + (+e.p || 0), c: t.c + (+e.c || 0), f: t.f + (+e.f || 0) }), { cal: 0, p: 0, c: 0, f: 0 });
+      const pr = doc.profile || {};
       const out = {
         date, timeline: blocks, tasks, habits,
+        nutrition: {
+          meals: meals.map(e => (e.time ? e.time + ' ' : '') + e.desc + ' — ' + e.cal + ' kcal, P' + e.p + ' C' + e.c + ' F' + e.f),
+          eaten: { kcal: Math.round(eaten.cal), protein_g: Math.round(eaten.p), carbs_g: Math.round(eaten.c), fat_g: Math.round(eaten.f) },
+          targets: { kcal: pr.target ?? null, protein_g: pr.protein ?? null, carbs_g: pr.carbs ?? null, fat_g: pr.fat ?? null },
+          burned_kcal: doc.burns?.[date] || 0
+        },
         water_glasses: doc.dl_water?.[date] || 0,
         walks_logged: walks.map(w => (w.steps || 0) + ' steps, ' + (w.km || 0) + ' km'),
         books_reading: books, goals,
@@ -63,6 +72,37 @@ const TOOLS = [
         expense_categories: CATS
       };
       return { text: JSON.stringify(out, null, 1) };
+    }
+  },
+  {
+    name: 'log_food', title: 'Log food', annotations: add,
+    description: 'Log something the user ate or drank. Estimate calories and macros yourself from what they describe (portion sizes included), in grams. Log one entry per meal or item group; say what you logged with the numbers.',
+    inputSchema: { type: 'object', required: ['description', 'calories'], additionalProperties: false, properties: {
+      description: { type: 'string', description: 'Short Hebrew description, e.g. "חביתה משתי ביצים ולחם".' },
+      calories: { type: 'number', minimum: 0, maximum: 10000 },
+      protein_g: { type: 'number', minimum: 0, maximum: 1000 }, carbs_g: { type: 'number', minimum: 0, maximum: 2000 }, fat_g: { type: 'number', minimum: 0, maximum: 1000 },
+      time: { type: 'string', description: 'HH:MM when eaten. Defaults to now (Israel time).' }, date: dateProp } },
+    apply(doc, a, now) {
+      const desc = clean(a.description, 120); if (!desc) throw new ToolError('description is required.');
+      const cal = num(a.calories); if (!(cal >= 0) || cal > 10000) throw new ToolError('calories must be 0–10000.');
+      const g = v => { const n = num(v); return n >= 0 && n <= 2000 ? Math.round(n * 10) / 10 : 0; };
+      let time = localTime(now);
+      if (a.time !== undefined) { const m = /^(\d{1,2}):(\d{2})$/.exec(a.time || ''); if (!m || +m[1] > 23 || +m[2] > 59) throw new ToolError('time must be HH:MM.'); time = m[1].padStart(2, '0') + ':' + m[2]; }
+      const date = resolveDate(a.date, now), nut = Object.assign({}, doc.nut), list = [...(nut[date] || [])];
+      list.push({ id: now + list.length, desc, time, cal: Math.round(cal), p: g(a.protein_g), c: g(a.carbs_g), f: g(a.fat_g) });
+      nut[date] = list;
+      const total = list.reduce((t, e) => t + (+e.cal || 0), 0), target = doc.profile?.target;
+      return { set: { nut }, text: 'Logged "' + desc + '" (' + Math.round(cal) + ' kcal) on ' + date + '. Total that day: ' + Math.round(total) + ' kcal' + (target ? ' of ' + target : '') + '.' };
+    }
+  },
+  {
+    name: 'set_calories_burned', title: 'Set calories burned', annotations: { ...add, idempotentHint: true },
+    description: 'Set how many calories the user burned in exercise on a day (replaces that day\'s value).',
+    inputSchema: { type: 'object', required: ['calories'], additionalProperties: false, properties: { calories: { type: 'number', minimum: 0, maximum: 10000 }, date: dateProp } },
+    apply(doc, a, now) {
+      const cal = num(a.calories); if (!(cal >= 0) || cal > 10000) throw new ToolError('calories must be 0–10000.');
+      const date = resolveDate(a.date, now), burns = Object.assign({}, doc.burns); burns[date] = Math.round(cal);
+      return { set: { burns }, text: 'Burned calories on ' + date + ': ' + burns[date] + '.' };
     }
   },
   {
@@ -253,7 +293,7 @@ async function handleMessage(msg, { store, uid, now }) {
         protocolVersion: PROTOCOLS.includes(p.protocolVersion) ? p.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'myway', title: 'MyWay', version: '1.0.0' },
-        instructions: 'MyWay is the user\'s personal life planner (Hebrew UI). Use these tools to add things the user tells you about: expenses, walks, tasks, timeline blocks, water, habits, reading, books, goals and notes. Call myway_overview to see what is there. Dates are in Israel time. Tell the user what you added.'
+        instructions: 'MyWay is the user\'s personal life planner (Hebrew UI). Use these tools to add things the user tells you about: food they ate (log_food — estimate calories and macros yourself), expenses, walks, tasks, timeline blocks, water, habits, reading, books, goals and notes. Call myway_overview to see what is there. Dates are in Israel time. Tell the user what you added.'
       });
     case 'ping': return ok({});
     case 'tools/list': return ok({ tools: TOOLS.map(({ apply, ...t }) => t) });

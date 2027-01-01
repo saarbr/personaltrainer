@@ -4,7 +4,7 @@
    changes made elsewhere into the open app, so an entry Claude adds shows up here
    right away, and the next save in the app does not write over it. */
 
-const LIVE_KEYS = ["tasks", "habit_log", "quick_notes", "goals", "habits_def"];
+const LIVE_KEYS = ["tasks", "habit_log", "quick_notes", "goals", "habits_def", "nut", "burns"];
 let liveSync = { unsubscribe: null, pending: false, timer: null };
 
 function liveApply(d) {
@@ -18,6 +18,7 @@ function liveApply(d) {
   if (!changed) return false;
   TASKS = load("tasks", {}); HABIT_LOG = load("habit_log", {}); NOTES = load("quick_notes", []);
   GOALS = load("goals", {}); HABITS_DEF = load("habits_def", []);
+  NUT = load("nut", {}); BURNS = load("burns", {});
   if (typeof dlReload === "function") dlReload();
   return true;
 }
@@ -52,7 +53,7 @@ function stopLiveSync() {
 // ── Claude connector card (profile screen) ──
 function claudeConnectorCard() {
   return '<div class="card mw-claude" style="margin-bottom:11px"><div style="font-size:13px;font-weight:800;margin-bottom:6px">חיבור ל־Claude</div>' +
-    '<p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">מאפשר לצ׳אט של Claude להוסיף ל־MyWay הוצאות, הליכות, משימות, בלוקים ביום, מים, הרגלים, קריאה, ספרים, יעדים והערות. Claude יכול רק להוסיף, לא למחוק.</p>' +
+    '<p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">מאפשר לצ׳אט של Claude להוסיף ל־MyWay ארוחות, הוצאות, הליכות, משימות, בלוקים ביום, מים, הרגלים, קריאה, ספרים, יעדים והערות. Claude יכול רק להוסיף, לא למחוק.</p>' +
     '<div id="mw-claude-box"><p style="font-size:12px;color:var(--muted)">בודק…</p></div></div>';
 }
 async function claudeConnectorRefresh() {
@@ -78,7 +79,7 @@ async function claudeConnectorCreate() {
   box.innerHTML = '<p style="font-size:12px;margin:0 0 6px;font-weight:700">הקישור שלך (מוצג פעם אחת בלבד):</p>' +
     '<div style="display:flex;gap:8px;margin-bottom:8px"><input id="mw-claude-url" class="inp" readonly dir="ltr" value="' + url + '" style="flex:1;font-size:11px" onclick="this.select()"/>' +
     '<button type="button" class="btn btn-p" onclick="claudeConnectorCopy()">העתק</button></div>' +
-    '<ol style="font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px;padding-inline-start:18px"><li>ב־Claude: הגדרות ← מחברים (Connectors) ← הוספת מחבר מותאם אישית.</li><li>שם: MyWay. כתובת: הקישור הזה.</li><li>בצ׳אט, כתוב למשל: ״הוצאתי 50 ש״ח על קפה״.</li></ol>' +
+    '<ol style="font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px;padding-inline-start:18px"><li>ב־Claude: הגדרות ← מחברים (Connectors) ← הוספת מחבר מותאם אישית.</li><li>שם: MyWay. כתובת: הקישור הזה.</li><li>בצ׳אט, כתוב למשל: ״אכלתי חביתה ושתי פרוסות לחם״.</li></ol>' +
     '<p style="font-size:11px;color:var(--coral);margin:0">שמור עליו כמו על סיסמה. מי שיש לו את הקישור יכול להוסיף דברים ל־MyWay שלך. קישור חדש מבטל את הקודם.</p>';
 }
 function claudeConnectorCopy() {

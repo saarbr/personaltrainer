@@ -436,3 +436,33 @@
 .dl-upload{position:relative;overflow:hidden;cursor:pointer}
 .dl-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .dl-upload:focus-within{outline:2px solid #10bed4;outline-offset:2px}
+
+/* Nutrition (minimal) */
+.dl-nut-hero{text-align:center}
+.dl-nut-day{display:flex;align-items:center;justify-content:center;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.dl-nut-day button{border:0;background:none;color:inherit;font-size:22px;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.dl-nut-day button:disabled{opacity:.25;cursor:default}
+.dl-nut-big b{font-size:52px;font-weight:700;letter-spacing:-1.5px;line-height:1.05}
+.dl-nut-big span{font-size:14px;color:var(--muted);margin-inline-start:6px}
+.dl-nut-left{font-size:13px;color:var(--muted);margin:0 0 18px}
+.dl-nut-left b{color:var(--text)}
+.dl-nut-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:start}
+.dl-nut-m{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.dl-nut-m b{font-size:15px;color:var(--text);font-weight:600}
+.dl-nut-m small{font-size:10px;color:var(--muted);font-weight:400}
+.dl-nut-list{list-style:none;margin:0;padding:0}
+.dl-nut-list li{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid #ffffff0f}
+.dl-nut-list li:first-child{border-top:0}
+.dl-nut-time{font-size:12px;color:var(--muted);width:40px;flex:0 0 auto}
+.dl-nut-desc{flex:1;min-width:0}
+.dl-nut-desc b{display:block;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.dl-nut-desc small{font-size:11px;color:var(--muted)}
+.dl-nut-cal{font-size:15px;font-weight:600}
+.dl-nut-x{border:0;background:none;color:var(--muted);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:12px;position:relative;overflow:hidden}
+.dl-nut-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:120px;position:relative;padding-bottom:20px}
+.dl-nut-week:before{content:'';position:absolute;inset-inline:0;bottom:calc(20px + var(--goal) * 100px);border-top:1px dashed var(--muted);opacity:.5}
+.dl-nut-week button{border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;cursor:pointer;padding:0;height:100%;position:relative}
+.dl-nut-week i{width:60%;max-width:26px;border-radius:6px 6px 2px 2px;min-height:2px;display:block}
+.dl-nut-week small{position:absolute;bottom:-18px;font-size:11px;color:var(--muted)}
+.dl-nut-week button.on small{color:var(--text);font-weight:700}
+.mw-bright .dl-nut-list li{border-top-color:#1c24301a}

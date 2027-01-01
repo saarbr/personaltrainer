@@ -75,17 +75,26 @@ test('tools add entries in the shapes the app uses, without touching other data'
   assert.equal(user().dl_goals[0].ms.length, 2);
   await call('add_note', { text: 'idea' });
   assert.equal(user().quick_notes[0].text, 'idea');
+  r = await call('log_food', { description: 'חביתה ולחם', calories: 380, protein_g: 18, carbs_g: 30, fat_g: 20, time: '8:15' });
+  assert.match(r.content[0].text, /380 kcal/);
+  assert.deepEqual({ ...user().nut['2027-01-01'][0], id: 0 }, { id: 0, desc: 'חביתה ולחם', time: '08:15', cal: 380, p: 18, c: 30, f: 20 });
+  await call('log_food', { description: 'קפה', calories: 60 });
+  assert.equal(user().nut['2027-01-01'][1].time, '10:00');
+  await call('set_calories_burned', { calories: 450 });
+  assert.equal(user().burns['2027-01-01'], 450);
   assert.deepEqual(user().profile, { name: 'keep me' });
   const o = JSON.parse((await call('myway_overview', {})).content[0].text);
   assert.equal(o.date, '2027-01-01');
   assert.equal(o.water_glasses, 3);
   assert.equal(o.spending_this_month.total, 50);
+  assert.equal(o.nutrition.eaten.kcal, 440);
+  assert.equal(o.nutrition.burned_kcal, 450);
 });
 
 test('bad input is reported to Claude and saves nothing', async () => {
   const { call, user } = setup();
   for (const [name, args] of [['add_expense', { amount: -5 }], ['add_task', { text: '  ' }], ['add_timeline_block', { title: 'x', start: '25:00' }],
-    ['add_walk', {}], ['mark_habit_done', { habit: 'nope' }], ['log_reading', { book: 'nope', pages_read: 3 }], ['add_task', { text: 'x', date: 'someday' }], ['nope', {}]]) {
+    ['add_walk', {}], ['log_food', { description: 'x', calories: -1 }], ['log_food', { calories: 100 }], ['mark_habit_done', { habit: 'nope' }], ['log_reading', { book: 'nope', pages_read: 3 }], ['add_task', { text: 'x', date: 'someday' }], ['nope', {}]]) {
     const r = await call(name, args);
     assert.equal(r.isError, true, name);
   }
