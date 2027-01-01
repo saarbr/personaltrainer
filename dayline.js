@@ -29,7 +29,7 @@ const DL_COLORS=DL_COLORS_DARK.slice();
 // ═══════════════════ NAVIGATION ═══════════════════
 const DL_GROUPS={
   dash:{nav:"dash"},
-  plans:{nav:"plans",chips:[["plans","יעדים וטיולים"],["productivity","הערות"],["calendar","לוח שנה"]]},
+  plans:{nav:"plans",chips:[["plans","יעדים וטיולים"],["calendar","לוח שנה"]]},
   health:{nav:"health",chips:[["garmin","Garmin"],["fitness","כושר"],["nutrition","תזונה"]]},
   money:{nav:"money"},library:{nav:"library"}
 };
