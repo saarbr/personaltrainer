@@ -55,3 +55,30 @@ async function loadGarminWellness(){
   }catch(error){if(currentUser?.uid===user.uid&&garminView.requestId===requestId)garminView.error=error.name==='TimeoutError'?'הבקשה ארכה זמן רב. נסה לרענן.':error.message||'תקלה בקבלת הנתונים.';}
   finally{if(currentUser?.uid===user.uid&&garminView.requestId===requestId){garminView.loading=false;if(currentPg==='garmin')renderGarmin();}}
 }
+
+/* Header ↻ button: pull the latest from Garmin (recent runs + the day's wellness:
+   steps, sleep, heart rate, body battery) and redraw the current screen, so Today's
+   steps card and the week's runs use fresh data. Also runs once after sign-in. */
+let garminRefreshBusy=false;
+async function mwGarminRefresh(quiet){
+  if(!currentUser||garminRefreshBusy)return;
+  garminRefreshBusy=true;
+  const btn=document.getElementById('mw-garmin-btn');
+  if(btn){btn.classList.add('spinning');btn.setAttribute('aria-busy','true');}
+  try{
+    const t=todayStr();
+    if(currentPg!=='garmin'||!garminView.date)garminView.date=t;
+    garminView.loading=false;
+    await Promise.allSettled([typeof refreshGarminRuns==='function'?refreshGarminRuns(true):null,loadGarminWellness()]);
+    if(!quiet){
+      if(garminView.error)toast('Garmin: '+garminView.error);
+      else if(garminRunSync.unavailable)toast('Garmin: חלק מהנתונים לא זמינים כרגע');
+      else toast('✓ הנתונים מ־Garmin עודכנו');
+    }
+    const a=document.activeElement;
+    if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector('#dl-sheet.open')&&typeof renderPage==='function')renderPage(currentPg);
+  }finally{
+    garminRefreshBusy=false;
+    if(btn){btn.classList.remove('spinning');btn.removeAttribute('aria-busy');}
+  }
+}

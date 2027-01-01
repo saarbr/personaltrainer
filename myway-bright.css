@@ -242,3 +242,13 @@
 .mw-bright .header{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .mw-bright body:before{content:'';display:block;position:fixed;top:0;left:0;right:0;height:calc(88px + env(safe-area-inset-top));z-index:199;pointer-events:none;background:#eef2f6e0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 1px 0 #1c24300d;background-size:auto}
 @media(max-width:600px){.mw-bright body:before{height:calc(76px + env(safe-area-inset-top))}}
+
+/* Garmin refresh button, beside the page title */
+.mw-header-context{display:flex;align-items:center;gap:10px;min-width:0}
+.mw-header-context #page-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mw-garmin-btn{width:34px;height:34px;font-size:18px;color:#10bed4}
+.mw-bright .mw-garmin-btn{color:#08879a}
+.mw-garmin-btn:active{rotate:0deg}
+.mw-garmin-btn.spinning span{display:inline-block;animation:mw-spin .9s linear infinite}
+@keyframes mw-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mw-garmin-btn.spinning span{animation:none;opacity:.5}}

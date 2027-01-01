@@ -182,7 +182,7 @@ body{background:var(--bg);color:var(--text);font-family:'Rubik',sans-serif;direc
 
 <div class="header">
   <a href="#" class="mw-brand" onclick="goTo('dash');return false" aria-label="My Way — מסך הבית"><span class="mw-brand-mark" aria-hidden="true">w</span>myway<span style="color:var(--teal)">.</span></a>
-  <div class="mw-header-context"><span id="page-title">המקום שלך להתקדם</span></div>
+  <div class="mw-header-context"><span id="page-title">המקום שלך להתקדם</span><button id="mw-garmin-btn" class="mw-theme-btn mw-garmin-btn" type="button" onclick="mwGarminRefresh()" aria-label="רענון הנתונים מ־Garmin" title="רענון הנתונים מ־Garmin"><span aria-hidden="true">↻</span></button></div>
   <div style="display:flex;align-items:center;gap:12px"><button id="mw-theme-btn" class="mw-theme-btn" type="button" onclick="mwToggleTheme()" aria-label="מעבר לעיצוב כהה" title="מעבר לעיצוב כהה">🌙</button><div id="user-avatar" style="position:absolute;left:16px;top:50%;transform:translateY(-50%)"></div></div>
 </div>
 
@@ -3013,6 +3013,7 @@ showLoading();
       updateUserUI(user);
       renderDash();
       startGarminRunSync(user);
+      if(typeof mwGarminRefresh==='function')mwGarminRefresh(true);
       if(typeof startLiveSync==='function')startLiveSync(user);
       if(isNew && !load("visited",false)){
         obStep=0;
