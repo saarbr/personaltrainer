@@ -693,7 +693,6 @@ function renderProfileModal(){
   // Garmin data belongs only to the server-configured account.
   h+='<div class="card" style="margin-bottom:11px"><div style="font-size:13px;font-weight:800;margin-bottom:8px">Garmin</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">ריצות חדשות נבדקות אוטומטית בפתיחת האפליקציה.</div><button id="garmin-import-btn" onclick="refreshGarminRuns(true)" class="btn btn-p" style="width:100%">בדוק ריצות עכשיו</button><div id="garmin-status" role="status" style="font-size:12px;margin-top:8px"></div></div>';
 
-  if(typeof claudeConnectorCard==="function")h+=claudeConnectorCard();
   h+='<div class="card"><button type="button" class="btn" onclick="openJarvisMemory()">Jarvis — זיכרון והרשאות</button><p style="font-size:12px;color:var(--muted)">ניהול זיכרונות באישור שלך. שיחה קולית תתווסף בהמשך.</p></div>';
 
   // Actions

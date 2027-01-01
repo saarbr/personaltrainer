@@ -466,3 +466,6 @@
 .dl-nut-week small{position:absolute;bottom:-18px;font-size:11px;color:var(--muted)}
 .dl-nut-week button.on small{color:var(--text);font-weight:700}
 .mw-bright .dl-nut-list li{border-top-color:#1c24301a}
+
+.dl-nut-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dl-nut-tip{font-size:12px;color:var(--muted);margin:-4px 0 12px}

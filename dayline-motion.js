@@ -14,7 +14,7 @@ function dlWithProgress(btn,fn){
   try{fn();}finally{dlPendingBtn=null;}
 }
 function dlCommit(keys,after){
-  const writes=[].concat(keys).map(k=>Promise.resolve(save(k,DL[k])).catch(()=>{}));
+  const writes=[].concat(keys).map(k=>Promise.resolve(save(k,k==="nut"?NUT:DL[k])).catch(()=>{}));
   const all=Promise.all(writes),btn=dlPendingBtn;dlPendingBtn=null;
   if(!btn||dlReduced()||!btn.isConnected){if(after)after();return all;}
   btn.style.width=btn.offsetWidth+"px";btn.classList.add("dl-prog");void btn.offsetWidth;
